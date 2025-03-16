@@ -1,0 +1,95 @@
+.app-div {
+    font-family: Arial, sans-serif;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  
+  h2 {
+    color: #333;
+    text-align: center;
+  }
+  
+  .dropdowns {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  
+  .dropdowns label {
+    display: inline-block;
+    margin-right: 10px;
+  }
+  
+  .dropdowns select {
+    width: 150px;
+    padding: 5px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    text-align: center;
+  }
+  
+  .objective-function,
+  .constraints {
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  
+  .objective-function h3,
+  .constraints h3 {
+    color: #555;
+    margin-bottom: 10px;
+  }
+  
+  .objective-function-inputs,
+  .inputs {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    justify-content: center;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  
+  .objective-function-inputs input,
+  .inputs input {
+    width: 50px;
+    padding: 3px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+  }
+  
+  .inputs select {
+    padding: 3px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+  }
+  
+  .unrestricted-variables {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    justify-content: center;
+  }
+
+  .solve-button {
+    display: block;
+    width: 150px;
+    padding: 10px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.3s;
+    margin: 0 auto;
+  }
+  
+  .solve-button:hover {
+    background-color: #45a049;
+  }
