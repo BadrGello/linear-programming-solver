@@ -8,19 +8,25 @@ class LPSolver:
         print(data)
         if data["method"]=="simplex":
             input,maxmize=self.simplexData(data)
-            self.Simplex(input,maxmize)
+            return self.Simplex(input,maxmize)
         elif data["method"]=="Big-M":
             input,maxmize,artificialVariables=self.BigMData(data)
-            self.BigM(input,maxmize,artificialVariables)
+            return self.BigM(input,maxmize,artificialVariables)
+        elif  data["method"]=="Two-Phase":
+            input,maxmize,artificialVariables=self.twoPhaseData(data)
+            return self.twoPhase(input,maxmize,artificialVariables,data)
 
-    def BigMData(self,data):
+    def twoPhaseData(self,data):
         artificialVariables=[]
+        lostObjective =[]
         for i in range(data["variablesNumber"]):
-            data["objective"][i] *=(-1)
+            lostObjective.append(0)
+            if data ["unrestrictedSignVariables"][i]==1:
+                lostObjective.append(0)
         for i in range(data["constraintsNumber"]):
             if data["inequalities"][i]=='≥':
-                data["objective"].append(0)
-                data["objective"].append(self.M)
+                lostObjective.append(0)
+                lostObjective.append(-1)
                 artificialVariables.append(i)
                 for j in range(data["constraintsNumber"]):
                     if j==i:
@@ -30,7 +36,69 @@ class LPSolver:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             elif data["inequalities"][i]=='=':
-                data["objective"].append(self.M)
+                lostObjective.append(-1)
+                artificialVariables.append(i)
+                for j in range(data["constraintsNumber"]):
+                    if j==i:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,1)
+                    else:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+            else:
+                lostObjective.append(0)
+                for j in range(data["constraintsNumber"]):
+                    if j==i:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,1)
+                    else:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+        lostObjective.append(0)
+
+        for i in artificialVariables:
+            for j in range(len(data["constraints"][i])):
+                    lostObjective[j] =lostObjective[j] +data["constraints"][i][j]
+        for i in range(len(artificialVariables)):
+            artificialVariables[i] += 1
+        input=[]
+        input.append(lostObjective)
+        for i in range(data["constraintsNumber"]):
+            input.append(data["constraints"][i])
+        input = [[float(value) for value in row] for row in input]
+        input = np.array(input)
+        maxmize=False
+        if data["functionType"]=="Max":
+            maxmize=True
+        print(lostObjective)
+        print(input)
+        return input,maxmize,artificialVariables
+
+    def BigMData(self,data):
+        artificialVariables=[]
+        numOfUnresricted=0
+        for i in range(data["variablesNumber"]):
+            data["objective"][i] *=(-1)
+        for i in range(data["variablesNumber"]):
+            if data ["unrestrictedSignVariables"][i]==1:
+                data["objective"].insert(i+1+numOfUnresricted,data["objective"][i+numOfUnresricted] *(-1))
+                numOfUnresricted +=1
+        for i in range(data["constraintsNumber"]):
+            if data["inequalities"][i]=='≥':
+                data["objective"].append(0)
+                if data['functionType']== 'Max':
+                    data["objective"].append(self.M)
+                else :
+                    data["objective"].append(-self.M)
+                artificialVariables.append(i)
+                for j in range(data["constraintsNumber"]):
+                    if j==i:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,-1)
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,1)
+                    else:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+            elif data["inequalities"][i]=='=':
+                if data['functionType']== 'Max':
+                    data["objective"].append(self.M)
+                else :
+                    data["objective"].append(-self.M)
                 artificialVariables.append(i)
                 for j in range(data["constraintsNumber"]):
                     if j==i:
@@ -48,7 +116,11 @@ class LPSolver:
         
         for i in artificialVariables:
             for j in range(len(data["constraints"][i])):
-                data["objective"][j] =data["objective"][j] -self.M*data["constraints"][i][j]
+                if data['functionType']== 'Max':
+                    data["objective"][j] =data["objective"][j] -self.M*data["constraints"][i][j]
+                else :
+                    data["objective"][j] =data["objective"][j] +self.M*data["constraints"][i][j]
+                
 
         for i in range(len(artificialVariables)):
             artificialVariables[i] += 1
@@ -66,7 +138,6 @@ class LPSolver:
         for i, row in enumerate(input):
             for j, value in enumerate(row):
                 input_array[i][j] = value
-        print (input_array)
         return input_array,maxmize,artificialVariables
 
 
@@ -92,6 +163,63 @@ class LPSolver:
         input=np.array(input)
         return input,maxmize
 
+    def secondPhaseData(self,input,BasicIndex,Pivot,data):
+        firstRow=[]
+        numOfUnresricted=0
+        artificialVariables=[]
+        for i in range(data["variablesNumber"]):
+            data["objective"][i] *=(-1)
+            if data ["unrestrictedSignVariables"][i]==1:
+                data["objective"].insert(i+1+numOfUnresricted,data["objective"][i+numOfUnresricted] *(-1))
+                numOfUnresricted +=1
+        for i in range(data["constraintsNumber"]):
+            if data["inequalities"][i]=='≥':
+                data["objective"].append(0)
+                data["objective"].append(0)
+                artificialVariables.append(len(data["objective"])-1)
+            elif data["inequalities"][i]=='=':
+                data["objective"].append(0)
+                artificialVariables.append(len(data["objective"])-1)
+            else:
+                data["objective"].append(0)
+        data["objective"].append(0)
+        for i in range(len(input[0])):
+            input[0][i]=data["objective"][i]
+        for i in range(len(Pivot)):
+            input[0]=input[0]-input[0][Pivot[i]]*input[BasicIndex[i]]
+        
+        input_array=[]
+        for row in input:
+            array=[]
+            for i in range(len(row)):
+                if i in artificialVariables:
+                    continue
+                array.append(row[i])
+            input_array.append(array.copy())
+        input_array = [[float(value) for value in row] for row in input_array]
+        input_array=np.array(input_array)
+        return input_array
+
+    def twoPhase(self,input,maxmize,artificialVariables,data):
+        z,x,optimal,output,outputBasicIndex,outputPivot=self.Simplex(input,False)
+        for variable in artificialVariables:
+            if variable in outputBasicIndex[len(outputBasicIndex)-1]:
+                continue
+            else :
+                optimal=False
+        if optimal:
+            secondPhaseInput=self.secondPhaseData(output[len(output)-1],outputBasicIndex[len(outputBasicIndex)-1],outputPivot[len(outputPivot)-1],data)
+            return self.Simplex(secondPhaseInput,maxmize)
+        else :
+            return (
+            z,
+            x,
+            optimal,
+            output,
+            outputBasicIndex,
+            outputPivot
+        )
+
     def BigM(self,input,maxmize,artificialVariables):
         z,x,optimal,output,outputBasicIndex,outputPivot=self.Simplex(input,maxmize)
         for variable in artificialVariables:
@@ -109,6 +237,7 @@ class LPSolver:
         )
 
     def Simplex(self,input,maxmize):
+        print(input)
         n=input.shape[0]
         m=input.shape[1]
         basicIndex=[]
@@ -155,6 +284,7 @@ class LPSolver:
             x.append(input[i][m-1])
         print(z)
         print(optimal)
+        print(output)
         return (
             z,
             x,
@@ -169,19 +299,30 @@ class LPSolver:
         minn=input[0]
         imax=0
         imin=0
-        for i in range(m):
+        for i in range(m-1):
             if input[i] is None:
                 continue
-            current_value = input[i].subs(self.M, float('inf')) if input[i].has(self.M) else input[i]
-            current_min = minn.subs(self.M, float('inf')) if minn.has(self.M) else minn
-            current_max = maxn.subs(self.M, float('inf')) if maxn.has(self.M) else maxn
-            if current_value<current_min:
+            
+            current_min=input[i]-minn
+            if isinstance(current_min, sp.Basic):  # Check if input[i] is a SymPy expression
+                current_min = current_min.subs(self.M, float('inf')) if current_min.has(self.M) else current_min
+            else:
+                current_min = current_min
+
+            current_max=maxn-input[i]
+            if isinstance(current_max, sp.Basic):  # Check if input[i] is a SymPy expression
+                current_max = current_max.subs(self.M, float('inf')) if current_max.has(self.M) else current_max
+            else:
+                current_max = current_max
+            
+            if current_min<0:
                 minn=input[i]
                 imin=i
-            if current_value>current_max:
+            if current_max<0:
                 maxn=input[i]
                 imax=i 
         return maxn,minn,imax,imin
+    
      
     def swapPivot(self,input,n,m,ipivot,basicIndex):
         iMinRatio = self.getMinRatio(input,n,m,ipivot,basicIndex)
@@ -200,12 +341,24 @@ class LPSolver:
         minRatio=-1
         iMinRatio=-1
         for i in range(1,n):
-            if i in basicIndex:
+            if i in basicIndex or input[i][ipivot]==0:
                 continue
             ratio = input[i][m-1]/input[i][ipivot]
-            if(ratio<0):
+            print(ratio)
+            if isinstance(ratio, sp.Basic):  # Check if input[i] is a SymPy expression
+                current_value = ratio.subs(self.M, float('inf')) if ratio.has(self.M) else ratio
+            else:
+                current_value = ratio
+            
+            current_min=ratio-minRatio
+            if isinstance(current_min, sp.Basic):  # Check if input[i] is a SymPy expression
+                current_min = current_min.subs(self.M, float('inf')) if current_min.has(self.M) else current_min
+            else:
+                current_min = current_min
+
+            if(current_value<0):
                 continue
-            if ratio<minRatio or z==1:
+            if current_min<0 or z==1:
                 z =z+1
                 minRatio=ratio
                 iMinRatio=i
