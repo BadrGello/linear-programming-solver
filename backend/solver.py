@@ -6,7 +6,7 @@ class LPSolver:
     
     def solver(self,data):
         print(data)
-        if data["method"]=="simplex":
+        if data["method"]=="Simplex":
             input,maxmize=self.simplexData(data)
             self.Simplex(input,maxmize)
         elif data["method"]=="Big-M":

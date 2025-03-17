@@ -4,12 +4,12 @@ import './App.css'
 
 function App() {
 
-  const [method, setMethod] = useState('simplex')
+  const [method, setMethod] = useState('Simplex')
   const [variablesNumber, setVariablesNumber] = useState(2)
   const [constraintsNumber, setConstraintsNumber] = useState(2)
   const [functionType, setFunctionType] = useState('Max')
 
-  const methods = ["Standard Simplex", "Big-M", "Two-Phase", "Goal Programming"];
+  const methods = ["Simplex", "Big-M", "Two-Phase", "Goal Programming"];
   const constraintTypes = ["≤", "≥", "="];
 
   const [objective, setObjective] = useState(Array(variablesNumber).fill(""));
@@ -160,6 +160,7 @@ function App() {
             <select
               value={inequalities[i]}
               onChange={(e) => handleInequalityChange(i, e.target.value)}
+              disabled={method === "Simplex"}
             >
               {constraintTypes.map((type) => (
                 <option key={type} value={type}>
@@ -188,6 +189,7 @@ function App() {
               type='checkbox'
               checked={value}
               onChange={() => handleURS(i)}
+              disabled={method === "Simplex"}
             />
             X{i+1}
           </label>
