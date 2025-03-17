@@ -15,13 +15,20 @@ function App() {
   const [objective, setObjective] = useState(Array(variablesNumber).fill(""));
   const [constraints, setConstraints] = useState(Array(constraintsNumber).fill().map(() => Array(variablesNumber + 1).fill('')));
   const [inequalities, setInequalities] = useState(Array(constraintsNumber).fill('≤'));
-  const [unrestrictedSignVariables, setUnrestrictedSignVariables] = useState(Array(variablesNumber).fill(0))
+  const [unrestrictedSignVariables, setUnrestrictedSignVariables] = useState(Array(variablesNumber).fill(0));
 
   useEffect(() => {
     setObjective(Array(variablesNumber).fill(""));
     setConstraints(Array(constraintsNumber).fill().map(() => Array(variablesNumber + 1).fill('')));
     setInequalities(Array(constraintsNumber).fill('≤'));
   }, [variablesNumber, constraintsNumber]);
+
+  useEffect(() => {
+    if (method === "Simplex"){
+      setUnrestrictedSignVariables(Array(variablesNumber).fill(0));
+      setInequalities(Array(constraintsNumber).fill('≤'));
+    }
+  }, [method]);
 
   const handleObjectiveChange = (index, value) => {
     const newObjective = [...objective];
@@ -196,11 +203,21 @@ function App() {
         ))} 
       </div>  
       
-      
+      {/* For goal programming, goal values and priority levels */}
+
+
       {/* Solve Button */}
       <button className="solve-button" onClick={solve}>Solve</button>
 
       {/* Output */}
+      {/* • The optimal solution (values of decision variables)
+      • The optimal objective function value
+      • Status of the problem (optimal, infeasible)
+      • For goal programming, the satisfaction of each goal
+      • The Tables used for the solution at each step in a readable trackable format, for
+      example: in a file. */}
+
+
 
     </div>
   )
