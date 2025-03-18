@@ -8,6 +8,9 @@ function App() {
   const [variablesNumber, setVariablesNumber] = useState(2)
   const [constraintsNumber, setConstraintsNumber] = useState(2)
   const [functionType, setFunctionType] = useState('Max')
+  const [showOutput, setShowOutput] = useState(false);
+  const [output, setOutput] = useState(null);
+  
 
   const methods = ["Simplex", "Big-M", "Two-Phase", "Goal Programming"];
   const constraintTypes = ["≤", "≥", "="];
@@ -16,11 +19,15 @@ function App() {
   const [constraints, setConstraints] = useState(Array(constraintsNumber).fill().map(() => Array(variablesNumber + 1).fill('')));
   const [inequalities, setInequalities] = useState(Array(constraintsNumber).fill('≤'));
   const [unrestrictedSignVariables, setUnrestrictedSignVariables] = useState(Array(variablesNumber).fill(0));
+  const [priorityLevels, setPriorityLevels] = useState(Array(constraintsNumber).fill("Constraint"));
+  const [possiblePriorityLevels, setPossiblePriorityLevels] = useState(Array(constraintsNumber).fill("Constraint"));
 
   useEffect(() => {
     setObjective(Array(variablesNumber).fill(""));
     setConstraints(Array(constraintsNumber).fill().map(() => Array(variablesNumber + 1).fill('')));
     setInequalities(Array(constraintsNumber).fill('≤'));
+    setPriorityLevels(Array(constraintsNumber).fill("Constraint"));
+    handlePossiblePriorityLevels();
   }, [variablesNumber, constraintsNumber]);
 
   useEffect(() => {
@@ -48,6 +55,19 @@ function App() {
     setInequalities(newInequalities);
   };
 
+  // Generates ["Constraint", "P1", "P2", "P3", ....]
+  const handlePossiblePriorityLevels = () => {
+    const newPossiblePriorityLevels = ["Constraint", ...Array.from({ length: constraintsNumber }, (_, i) => "P" + (i + 1))];
+    setPossiblePriorityLevels(newPossiblePriorityLevels);
+  };
+
+  // Handles a change in priority in a single goal
+  const handlePriorityChange = (index, value) => {
+    const newPriorityLevels = [...priorityLevels];
+    newPriorityLevels[index] = value;
+    setPriorityLevels(newPriorityLevels);
+  };
+
   const handleRowChange = (e) => {
     const newRows = parseInt(e.target.value);
     setConstraintsNumber(newRows);
@@ -61,12 +81,19 @@ function App() {
     setConstraints(Array(constraintsNumber).fill().map(() => Array(newCols + 1).fill('')));
     setObjective(Array(newCols).fill(''));
     setUnrestrictedSignVariables(Array(newCols).fill(0))
+    setPriorityLevels(Array(constraintsNumber).fill("Constraint"));
+    handlePossiblePriorityLevels();
   };
 
   const handleURS = (i) => {
     const newURS = [...unrestrictedSignVariables];
     newURS[i] = !newURS[i];
     setUnrestrictedSignVariables(newURS);
+  }
+
+  const handleHelpButton = () => {
+    alert("Pick a priority level for a constraint to be a goal.\nP1>P2>....")
+
   }
 
   const solve = async () => {
@@ -79,6 +106,7 @@ function App() {
       constraints: constraints.map(row => row.map(val => val === '' ? 0 : parseInt(val))),
       inequalities,
       unrestrictedSignVariables,
+      priorityLevels,
     }
 
     console.log('Solving...')
@@ -88,9 +116,47 @@ function App() {
       const response = await axios.post('http://localhost:8000/solve', data);
       console.log('Response from server:', response.data);
       // Handle the response data as needed
+      setOutput(response.data);
+      setShowOutput(true);
+
     } catch (error) {
       console.error('Error sending data to server:', error);
+      alert("Error sending data to server");
+      setShowOutput(false);
     }
+
+    //EXAMPLE:
+
+
+    const optimalSolution = { X1: 3, X2: 5, X3: 0 };
+    const optimalValue = 15;
+    const problemStatus = "Optimal";
+    const goalSatisfaction = { Goal1: "Satisfied", Goal2: "Not Satisfied" };
+
+    // Example Iteration Tables (Replace with real computation)
+    const steps = [
+      {
+        iteration: 1,
+        table: [
+          ["Basic Variables", "X1", "X2", "X3", "S1", "S2", "a1"],
+          ["Z", 0, 0, 0, 1, 1, 0],
+          ["S1", 1, -1, 0, 0, 0, 1],
+          ["S2", 0, 1, -1, 0, 0, 0],
+        ],
+      },
+      {
+        iteration: 2,
+        table: [
+          ["Basic Variables", "X1", "X2", "X3", "S1", "S2", "a1"],
+          ["Z", 3, 5, 0, 0, 0, 0],
+          ["S1", 0, 0, 0, 1, 1, 0],
+          ["S2", 0, 1, -1, 0, 0, 0],
+        ],
+      },
+    ];
+
+    setShowOutput(true);
+    setOutput({ optimalSolution, optimalValue, problemStatus, goalSatisfaction, steps })
   }
 
   return (
@@ -130,7 +196,7 @@ function App() {
       </div>
 
       {/* Objective Function Section */}
-      <div className='objective-function'>
+      {method != "Goal Programming" && <div className='objective-function'>
         <h3>Objective Function:</h3>
         <div className="objective-function-inputs">
           {functionType} Z =  {" "}
@@ -145,11 +211,19 @@ function App() {
             </label>
           ))}
         </div>
-      </div>
+      </div>}
       
       {/* Constraints Section */}
       <div className='constraints'>
-        <h3>Constraints:</h3>
+        <h3>Constraints{method === "Goal Programming" && " / Goals"}:</h3>
+        {method === "Goal Programming" &&
+        <button
+          className='help-button'
+          onClick={handleHelpButton}
+        >
+          Help
+        </button>}
+
         {constraints.map((row, i) => (
           <div key={i} className="inputs">
             {row.slice(0, variablesNumber).map((cell, j) => (
@@ -183,6 +257,13 @@ function App() {
               value={row[variablesNumber]}
               onChange={(e) => handleConstraintChange(i, variablesNumber, e.target.value)}
             />
+
+            {/* For goal programming, goal values and priority levels */}
+            {method === "Goal Programming" && <select value={priorityLevels[i]} onChange={(e) => handlePriorityChange(i, e.target.value)} name="priority-levels" id="priority-levels">
+              {possiblePriorityLevels.map((p) => (
+                <option value={p}>{p}</option>
+              ))}
+            </select>}
           </div>
         ))}
       </div>
@@ -203,8 +284,6 @@ function App() {
         ))} 
       </div>  
       
-      {/* For goal programming, goal values and priority levels */}
-
 
       {/* Solve Button */}
       <button className="solve-button" onClick={solve}>Solve</button>
@@ -217,7 +296,51 @@ function App() {
       • The Tables used for the solution at each step in a readable trackable format, for
       example: in a file. */}
 
+      {showOutput && (
+        <div className="output">
+          <h2>Optimal Solution</h2>
+          {output && (
+            <div>
+              <p><strong>Decision Variables:</strong></p>
+              <ul>
+                {Object.entries(output.optimalSolution).map(([varName, value]) => (
+                  <li key={varName}>{varName}: {value}</li>
+                ))}
+              </ul>
+              <p><strong>Objective Function Value:</strong> {"Z = "+output.optimalValue}</p>
+              <p><strong>Problem Status:</strong> {output.problemStatus}</p>
+              {method === "Goal Programming" &&
+              <>
+              <h3>Goal Satisfaction</h3>
+              <ul>
+                {Object.entries(output.goalSatisfaction).map(([goal, status], index) => (
+                  <li key={index}>{goal}: {status}</li>
+                ))}
+              </ul>
+              </>}
+            </div>
+          )}
 
+          {/* Iteration Tables */}
+          <h2>Solution Steps</h2>
+          {output.steps.map(({ iteration, table }) => (
+            <div key={iteration} className="iteration-table">
+              <h3>Iteration {iteration}</h3>
+              <table border="1">
+                <tbody>
+                  {table.map((row, rowIndex) => (
+                    <tr key={rowIndex}>
+                      {row.map((cell, cellIndex) => (
+                        <td key={cellIndex} className="cell">{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
 
     </div>
   )
