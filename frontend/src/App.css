@@ -93,3 +93,79 @@
   .solve-button:hover {
     background-color: #45a049;
   }
+
+  .help-button {
+    margin-bottom: 20px;
+    font-size: 16px;
+    padding: 5px;
+    transition: background-color 0.3s;
+    color: white;
+    background-color: #6bd4d4;
+    border: none;
+    border-radius: 4px;
+    cursor: help;
+
+  }
+
+/* Output Section (Centered) */
+.output {
+  margin-top: 20px;
+  padding: 20px;
+  border: 2px solid #ddd;
+  border-radius: 10px;
+  background-color: #f9f9f9;
+  text-align: center;
+  width: 60%;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Iteration Title */
+.iteration-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin-top: 20px;
+  color: #333;
+  text-align: center;
+}
+
+/* Tables */
+.iteration-table {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;  /* Stack title above table */
+  align-items: center;
+  margin-top: 10px;
+}
+
+.iteration-table table {
+  width: 80%;
+  border-collapse: collapse;
+  margin-top: 5px;
+}
+
+.iteration-table th,
+.iteration-table td {
+  border: 1px solid #999;
+  padding: 8px;
+  text-align: center;
+}
+
+.iteration-table th {
+  background-color: #007bff;
+  color: white;
+}
+
+.iteration-table td {
+  background-color: #ffffff;
+}
+
+/* Goal Satisfaction List */
+.output ul {
+  list-style: none;
+  padding: 0;
+}
