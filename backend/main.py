@@ -21,11 +21,13 @@ def solve():
     #     "constraints":
     #     "inequalities":
     #     "unrestrictedSignVariables":
+    #     "numberOfGoals":
+    #     "orderGoals":  
     # }
 
     # Process the data here
     x=LPSolver()
-    x.solver(data)
+    print(x.solver(data))
             
 
 

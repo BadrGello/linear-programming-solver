@@ -1,5 +1,15 @@
 import sympy as sp
 import numpy as np
+#output 
+#{
+#   "z":                                    (value of the optimal solution)
+#   "x":                                    (values of basic variables (index 0 the value of row 1))
+#   "optimal":                              (true or false false = infeasible)
+#   "output":                               (3d array every index is the table of a step)
+#   "outputBasicIndex":                     (2d array every index array of indices of the rows that got swapped)
+#   "outputPivot":                          (2d array every index array of indices of the columns that got swapped)
+#
+#}
 class LPSolver:
     def __init__(self):
         self.M=sp.symbols('m')
@@ -199,40 +209,56 @@ class LPSolver:
         return input_array
 
     def twoPhase(self,input,maxmize,artificialVariables,data):
-        z,x,optimal,output,outputBasicIndex,outputPivot=self.Simplex(input,False)
+        firstPhaseData=self.Simplex(input,False)
+        print("first phase data")
+        print(firstPhaseData)
         for variable in artificialVariables:
-            if variable in outputBasicIndex[len(outputBasicIndex)-1]:
+            if variable in firstPhaseData["outputBasicIndex"][len(firstPhaseData["outputBasicIndex"])-1]:
                 continue
             else :
-                optimal=False
-        if optimal:
-            secondPhaseInput=self.secondPhaseData(output[len(output)-1],outputBasicIndex[len(outputBasicIndex)-1],outputPivot[len(outputPivot)-1],data)
-            return self.Simplex(secondPhaseInput,maxmize)
+                firstPhaseData["optimal"]=False
+        if firstPhaseData["optimal"]:
+            secondPhaseInput=self.secondPhaseData(firstPhaseData["output"][len(firstPhaseData["output"])-1],firstPhaseData["outputBasicIndex"][len(firstPhaseData["outputBasicIndex"])-1],firstPhaseData["outputPivot"][len(firstPhaseData["outputPivot"])-1],data)
+            secondPhaseData= self.Simplex(secondPhaseInput,maxmize)
+            output=[]
+            outputBasicIndex=[]
+            outputPivot=[]
+            for i in range(len(firstPhaseData["output"])):
+                output.append(firstPhaseData["output"][i])
+                outputBasicIndex.append(firstPhaseData["outputBasicIndex"])
+                outputPivot.append(firstPhaseData["outputPivot"])
+            for i in range(len(secondPhaseData["output"])):
+                output.append(secondPhaseData["output"][i])
+                outputBasicIndex.append(secondPhaseData["outputBasicIndex"])
+                outputPivot.append(secondPhaseData["outputPivot"])
+
+            return{
+                "z":secondPhaseData["z"] ,
+                "x": secondPhaseData["x"]  ,
+                "optimal": secondPhaseData["optimal"] ,
+                "output":output ,
+                "outputBasicIndex":outputBasicIndex ,
+                "outputPivot":outputPivot ,
+            }
         else :
-            return (
-            z,
-            x,
-            optimal,
-            output,
-            outputBasicIndex,
-            outputPivot
-        )
+            return{
+                "z":z ,
+                "x": x  ,
+                "optimal":optimal ,
+                "output":output ,
+                "outputBasicIndex":outputBasicIndex ,
+                "outputPivot":outputPivot ,
+                }
 
     def BigM(self,input,maxmize,artificialVariables):
-        z,x,optimal,output,outputBasicIndex,outputPivot=self.Simplex(input,maxmize)
+        print(input)
+        outputData=self.Simplex(input,maxmize)
         for variable in artificialVariables:
-            if variable in outputBasicIndex[len(outputBasicIndex)-1]:
+            if variable in outputData["outputBasicIndex"][len(outputData["outputBasicIndex"])-1]:
                 continue
             else :
-                optimal=False
-        return (
-            z,
-            x,
-            optimal,
-            output,
-            outputBasicIndex,
-            outputPivot
-        )
+                outputData["optimal"]=False
+        return outputData
 
     def Simplex(self,input,maxmize):
         n=input.shape[0]
@@ -277,19 +303,19 @@ class LPSolver:
                 break
         z=input[0][m-1]
         x=[]
-        for i in basicIndex:
+        for i in range(1,n):
             x.append(input[i][m-1])
         print(z)
         print(optimal)
         print(output)
-        return (
-            z,
-            x,
-            optimal,
-            output,
-            outputBasicIndex,
-            outputPivot
-        )
+        return{
+                "z":z ,
+                "x": x  ,
+                "optimal":optimal ,
+                "output":output ,
+                "outputBasicIndex":outputBasicIndex ,
+                "outputPivot":outputPivot ,
+                }
 
     def getMaxMIN(self,input,m):
         maxn=input[0]
@@ -327,6 +353,9 @@ class LPSolver:
             return iMinRatio,input
         input[iMinRatio] = input[iMinRatio] /input[iMinRatio][ipivot]
         for i in range(n):
+            if i==2:
+                print("before swap")
+                print(input[i])
             if i==iMinRatio:
                 continue
             multiply = input[i][ipivot]
@@ -423,9 +452,19 @@ class GPSolver:
                     break
 
             print(z)
+        x=[]
+        for i in basicIndex:
+            x.append(input[i][m-1])
         print("satisfied goals")
         print(satisfied)
         print(input)
+        return(
+            satisfied,
+            x,
+            output,
+            outputBasicIndex,
+            outputPivot
+        )
         
     def getZeros(self,input,n):
         output=[]
@@ -603,4 +642,4 @@ data = {
     "orderGoals": [0, 1, 2],
 }
 x=GPSolver()
-x.solve(data)
+#print(x.solve(data))
