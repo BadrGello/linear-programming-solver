@@ -66,8 +66,6 @@ class LPSolver:
         maxmize=False
         if data["functionType"]=="Max":
             maxmize=True
-        print(lostObjective)
-        print(input)
         return input,maxmize,artificialVariables
 
     def BigMData(self,data):
@@ -237,7 +235,6 @@ class LPSolver:
         )
 
     def Simplex(self,input,maxmize):
-        print(input)
         n=input.shape[0]
         m=input.shape[1]
         basicIndex=[]
@@ -344,7 +341,6 @@ class LPSolver:
             if i in basicIndex or input[i][ipivot]==0:
                 continue
             ratio = input[i][m-1]/input[i][ipivot]
-            print(ratio)
             if isinstance(ratio, sp.Basic):  # Check if input[i] is a SymPy expression
                 current_value = ratio.subs(self.M, float('inf')) if ratio.has(self.M) else ratio
             else:
@@ -363,7 +359,248 @@ class LPSolver:
                 minRatio=ratio
                 iMinRatio=i
         return iMinRatio
+
+class GPSolver:
+    def __init__(self):
+        pass
+
+    def solve(self,data):
+        input,maxmize=self.dataProcessing(data)
+
+        numOfGoals=data["numberOfGoals"]
+        satisfied=[]
+        n=input.shape[0]
+        m=input.shape[1]
+        basicIndex=[]
+        pivotsIndex=[]
+        output=[]
+        outputBasicIndex=[]
+        outputPivot=[]
+        optimal=False
+        for i in range(numOfGoals):
+            while(True):
+                maxn,minn,imax,imin=self.getMaxMIN(input[i],m,self.getZeros(input,i))
+                pivot=maxn
+                ipivot=imax
+                if isinstance(pivot, sp.Basic):  
+                    # Replace any symbolic variable with infinity
+                    for symbol in pivot.free_symbols:
+                        pivot = pivot.subs(symbol, float('inf'))
+                else:
+                    # If not a SymPy expression, retain its value
+                    pivot = pivot
+                if pivot<=0:
+                    break
+                if len(basicIndex) < n - 1:
+                    basicVariable,input=self.swapPivot(input,n,m,ipivot,basicIndex,numOfGoals)
+                    if basicVariable==-1:
+                        break
+                    basicIndex.append(basicVariable)
+                    pivotsIndex.append(ipivot)
+                    output.append(input.copy())
+                    outputBasicIndex.append(basicIndex.copy())
+                    outputPivot.append(pivotsIndex.copy())
+                else:
+                    break
+            z=input[0][m-1]
+            x=[]
+            for j in basicIndex:
+                x.append(input[j][m-1])
+            satisfied.append(True)
+            for j in range(len(input[i])):
+                current_min = input[i][j]
+                if isinstance(input[i][j], sp.Basic):  
+                # Replace any symbolic variable with infinity
+                    for symbol in input[i][j].free_symbols:
+                        current_min = input[i][j].subs(symbol, float('inf'))
+                else:
+                    # If not a SymPy expression, retain its value
+                    current_min = input[i][j]
+                if current_min>0:
+                    satisfied[i]=False
+                    print(input)
+                    print(input[i][j])
+                    break
+
+            print(z)
+        print("satisfied goals")
+        print(satisfied)
+        print(input)
+        
+    def getZeros(self,input,n):
+        output=[]
+        for i in range(len(input[n-1])):
+            output.append(all(row[i] == 0 for row in input[:n]))
+            print(all(row[n] == 0 for row in input[:n]))
+        return output
+
+    def dataProcessing(self,data):
+        symbols_array = sp.symbols(f'p1:{data["numberOfGoals"]+1}')
+        G=[]
+        for i in range(data["numberOfGoals"]):
+            G.append([])
+        for i in range(data["variablesNumber"]):
+            for j in range(data["numberOfGoals"]):
+                G[j].append(0)
+                if data ["unrestrictedSignVariables"][i]==1:
+                    G[j].append(0)
+        for i in range(data["constraintsNumber"]):
+            if data["inequalities"][i]=='≥':
+                for j in range(data["numberOfGoals"]):
+                    G[j].append(0)
+                    if i==data["orderGoals"][j]:
+                        G[j].append(-symbols_array[j])
+                    else:
+                        G[j].append(0)
+                for j in range(data["constraintsNumber"]):
+                    if j==i:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,-1)
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,1)
+                    else:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+            elif data["inequalities"][i]=='=':
+                for j in range(data["numberOfGoals"]):
+                    G[j].append(0)
+                    if i==data["orderGoals"][j]:
+                        G[j].append(-symbols_array[j])
+                    else:
+                        G[j].append(0)
+                for j in range(data["constraintsNumber"]):
+                    if j==i:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,1)
+                    else:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+            else:
+                for j in range(data["numberOfGoals"]):
+                    G[j].append(0)
+                for j in range(data["constraintsNumber"]):
+                    if j==i:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,1)
+                    else:
+                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+        for j in range(data["numberOfGoals"]):
+                G[j].append(0)
+        for i in range(data["numberOfGoals"]):
+            for j in range(len(G[0])):
+                G[i][j] = G[i][j] + symbols_array[i] * data["constraints"][data["orderGoals"][i]][j]
+        input=[]
+        for g in G:
+            input.append(g)
+        for constrain in data["constraints"]:
+            input.append(constrain)
+        input = [[sp.Float(value) if isinstance(value, (int, float)) else value for value in row] for row in input]
+        input_array = np.empty((len(input), len(input[1])), dtype=object)
+
+        # Fill the NumPy array with the values
+        for i, row in enumerate(input):
+            for j, value in enumerate(row):
+                input_array[i][j] = value
+        maxmize=False
+        if data["functionType"]=="Max":
+            maxmize=True
+        return input_array,maxmize
+    
+    def getMaxMIN(self,input,m,AllZeros):
+        print("min max")
+        print(AllZeros)
+        maxn=input[0]
+        minn=input[0]
+        imax=0
+        imin=0
+        for i in range(m-1):
+            if input[i] is None or not AllZeros[i]:
+                continue
+            
+            current_min=input[i]-minn
+            if isinstance(current_min, sp.Basic):  
+                # Replace any symbolic variable with infinity
+                for symbol in current_min.free_symbols:
+                    current_min = current_min.subs(symbol, float('inf'))
+            else:
+                # If not a SymPy expression, retain its value
+                current_min = current_min
+
+            current_max=maxn-input[i]
+            if isinstance(current_max, sp.Basic):  
+                # Replace any symbolic variable with infinity
+                for symbol in current_max.free_symbols:
+                    current_max = current_max.subs(symbol, float('inf'))
+            else:
+                # If not a SymPy expression, retain its value
+                current_max = current_max
+            
+            if current_min<0:
+                minn=input[i]
+                imin=i
+            if current_max<0:
+                maxn=input[i]
+                imax=i 
+        print("max num")
+        print(maxn)
+        return maxn,minn,imax,imin
+    
+    def getMinRatio(self,input,n,m,ipivot,basicIndex,numberOfGoals):
+        z=1
+        minRatio=-1
+        iMinRatio=-1
+        for i in range(numberOfGoals,n):
+            if i in basicIndex or input[i][ipivot]==0:
+                continue
+            ratio = input[i][m-1]/input[i][ipivot]
+            current_value=ratio
+            if isinstance(ratio, sp.Basic):  
+                # Replace any symbolic variable with infinity
+                for symbol in ratio.free_symbols:
+                    current_value = ratio.subs(symbol, float('inf'))
+            else:
+                # If not a SymPy expression, retain its value
+                current_value = ratio
+            
+            current_min=ratio-minRatio
+            if isinstance(current_min, sp.Basic):  
+                # Replace any symbolic variable with infinity
+                for symbol in current_min.free_symbols:
+                    current_min = current_min.subs(symbol, float('inf'))
+            else:
+                # If not a SymPy expression, retain its value
+                current_min = current_min
+
+            if(current_value<0):
+                continue
+            if current_min<0 or z==1:
+                z =z+1
+                minRatio=ratio
+                iMinRatio=i
+        return iMinRatio
+    
+    def swapPivot(self,input,n,m,ipivot,basicIndex,numberOfGoals):
+        iMinRatio = self.getMinRatio(input,n,m,ipivot,basicIndex,numberOfGoals)
+        if iMinRatio==-1:
+            return iMinRatio,input
+        input[iMinRatio] = input[iMinRatio] /input[iMinRatio][ipivot]
+        for i in range(n):
+            if i==iMinRatio:
+                continue
+            multiply = input[i][ipivot]
+            input[i] -= multiply*input[iMinRatio]
+        return iMinRatio,input
+
 #x=LPSolver()
 #y=np.array([[-3,-5,0,0,0,0],[1,0,1,0,0,4],[0,2,0,1,0,12],[3,2,0,0,1,18]])
 #z,x1,a,b,c,d=x.Simplex(y,True)
 #print(b[1])
+data = {
+    "method": "gp",
+    "variablesNumber": 2,
+    "constraintsNumber": 4,
+    "functionType": "max",
+    "objective": [100, 60],
+    "constraints": [[7, 3, 40], [10, 5, 60], [5, 4, 35], [100, 60, 600]],
+    "inequalities": ['≥', '≥', '≥', '≤'],
+    "unrestrictedSignVariables": [0, 0],
+    "numberOfGoals": 3,
+    "orderGoals": [0, 1, 2],
+}
+x=GPSolver()
+x.solve(data)
