@@ -3,13 +3,14 @@ import numpy as np
 #output 
 #{
 #   "z":                                    (value of the optimal solution)
-#   "x":                                    (values of basic variables (index 0 the value of row 1))
+#   "x":                                    (values of basic variables (index 0 the value of first basic variable) any other variable is nonBasic should be = 0 )
 #   "optimal":                              (true or false false = infeasible)
 #   "output":                               (3d array every index is the table of a step)
 #   "outputBasicIndex":                     (2d array every index array of indices of the rows that got swapped)
 #   "outputPivot":                          (2d array every index array of indices of the columns that got swapped)
 #
 #}
+#for GP the same output but there is no optimal and "satisfied" instead of z "satisfied" array of the condition of every goal (true or false)
 class LPSolver:
     def __init__(self):
         self.M=sp.symbols('m')
@@ -238,14 +239,7 @@ class LPSolver:
                 "outputPivot":outputPivot ,
             }
         else :
-            return{
-                "z":z ,
-                "x": x  ,
-                "optimal":optimal ,
-                "output":output ,
-                "outputBasicIndex":outputBasicIndex ,
-                "outputPivot":outputPivot ,
-                }
+            return firstPhaseData
 
     def BigM(self,input,maxmize,artificialVariables):
         outputData=self.Simplex(input,maxmize)
@@ -410,21 +404,15 @@ class GPSolver:
                     pivot = pivot
                 if pivot<=0:
                     break
-                if len(basicIndex) < n - 1:
-                    basicVariable,input=self.swapPivot(input,n,m,ipivot,basicIndex,numOfGoals)
-                    if basicVariable==-1:
-                        break
-                    basicIndex.append(basicVariable)
-                    pivotsIndex.append(ipivot)
-                    output.append(input.copy())
-                    outputBasicIndex.append(basicIndex.copy())
-                    outputPivot.append(pivotsIndex.copy())
-                else:
+                
+                basicVariable,input=self.swapPivot(input,n,m,ipivot,basicIndex,numOfGoals)
+                if basicVariable==-1:
                     break
-            z=input[0][m-1]
-            x=[]
-            for j in basicIndex:
-                x.append(input[j][m-1])
+                basicIndex.append(basicVariable)
+                pivotsIndex.append(ipivot)
+                output.append(input.copy())
+                outputBasicIndex.append(basicIndex.copy())
+                outputPivot.append(pivotsIndex.copy())
             satisfied.append(True)
             for j in range(len(input[i])):
                 current_min = input[i][j]
@@ -440,15 +428,15 @@ class GPSolver:
                     break
 
         x=[]
-        for i in basicIndex:
+        for i in range(numOfGoals,n):
             x.append(input[i][m-1])
-        return(
-            satisfied,
-            x,
-            output,
-            outputBasicIndex,
-            outputPivot
-        )
+        return{
+            "satisfied":satisfied,
+            "x":x,
+            "output":output,
+            "outputBasicIndex":outputBasicIndex,
+            "outputPivot":outputPivot
+        }
         
     def getZeros(self,input,n):
         output=[]
@@ -563,7 +551,7 @@ class GPSolver:
         minRatio=-1
         iMinRatio=-1
         for i in range(numberOfGoals,n):
-            if i in basicIndex or input[i][ipivot]==0:
+            if  input[i][ipivot]==0:
                 continue
             ratio = input[i][m-1]/input[i][ipivot]
             current_value=ratio
