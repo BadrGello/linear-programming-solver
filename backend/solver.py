@@ -6,8 +6,8 @@ import numpy as np
 #   "x":                                    (values of basic variables (index 0 the value of first basic variable) any other variable is nonBasic should be = 0 )
 #   "optimal":                              (true or false false = infeasible)
 #   "output":                               (3d array every index is the table of a step)
-#   "outputBasicIndex":                     (2d array every index array of indices of the rows that got swapped)
-#   "outputPivot":                          (2d array every index array of indices of the columns that got swapped)
+#   "outputBasicvariables":                 (2d array every index array of variables in the columns)
+#   "outputVariables":                      (2d array every index array of variables in the row)
 #
 #}
 #for GP the same output but there is no optimal and "satisfied" instead of z "satisfied" array of the condition of every goal (true or false)
@@ -17,26 +17,33 @@ class LPSolver:
     
     def solver(self,data):
         if data["method"]=="Simplex":
-            input,maxmize=self.simplexData(data)
-            return self.Simplex(input,maxmize)
+            input,maxmize,variables,columnVariables=self.simplexData(data)
+            return self.Simplex(input,maxmize,variables,columnVariables)
         elif data["method"]=="Big-M":
-            input,maxmize,artificialVariables=self.BigMData(data)
-            return self.BigM(input,maxmize,artificialVariables)
+            input,maxmize,artificialVariables,variables,columnVariables=self.BigMData(data)
+            return self.BigM(input,maxmize,artificialVariables,variables,columnVariables)
         elif  data["method"]=="Two-Phase":
-            input,maxmize,artificialVariables=self.twoPhaseData(data)
-            return self.twoPhase(input,maxmize,artificialVariables,data)
+            input,maxmize,artificialVariables,variables,columnVariables=self.twoPhaseData(data)
+            return self.twoPhase(input,maxmize,artificialVariables,data,variables,columnVariables)
 
     def twoPhaseData(self,data):
         artificialVariables=[]
         lostObjective =[]
+        variables=[]
+        columnVariables=[]
         for i in range(data["variablesNumber"]):
             lostObjective.append(0)
+            variables.append(f"x{i+1}")
             if data ["unrestrictedSignVariables"][i]==1:
                 lostObjective.append(0)
+                variables.append(f"x{i+1}-")
         for i in range(data["constraintsNumber"]):
             if data["inequalities"][i]=='≥':
                 lostObjective.append(0)
                 lostObjective.append(-1)
+                variables.append(f"s{i+1}")
+                variables.append(f"a{i+1}")
+                columnVariables.append(f"a{i+1}")
                 artificialVariables.append(i)
                 for j in range(data["constraintsNumber"]):
                     if j==i:
@@ -48,6 +55,8 @@ class LPSolver:
             elif data["inequalities"][i]=='=':
                 lostObjective.append(-1)
                 artificialVariables.append(i)
+                variables.append(f"a{i+1}")
+                columnVariables.append(f"a{i+1}")
                 for j in range(data["constraintsNumber"]):
                     if j==i:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,1)
@@ -55,6 +64,8 @@ class LPSolver:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             else:
                 lostObjective.append(0)
+                variables.append(f"s{i+1}")
+                columnVariables.append(f"s{i+1}")
                 for j in range(data["constraintsNumber"]):
                     if j==i:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,1)
@@ -76,19 +87,26 @@ class LPSolver:
         maxmize=False
         if data["functionType"]=="Max":
             maxmize=True
-        return input,maxmize,artificialVariables
+        return input,maxmize,artificialVariables,variables,columnVariables
 
     def BigMData(self,data):
         artificialVariables=[]
+        columnVariables=[]
         numOfUnresricted=0
+        variables=[]
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
+            variables.append(f"x{i+1}")
         for i in range(data["variablesNumber"]):
             if data ["unrestrictedSignVariables"][i]==1:
                 data["objective"].insert(i+1+numOfUnresricted,data["objective"][i+numOfUnresricted] *(-1))
+                variables.insert(i+1+numOfUnresricted,f"x{i+1}-")
                 numOfUnresricted +=1
         for i in range(data["constraintsNumber"]):
             if data["inequalities"][i]=='≥':
+                variables.append(f"s{i+1}")
+                variables.append(f"a{i+1}")
+                columnVariables.append(f"a{i+1}")
                 data["objective"].append(0)
                 if data['functionType']== 'Max':
                     data["objective"].append(self.M)
@@ -103,6 +121,8 @@ class LPSolver:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             elif data["inequalities"][i]=='=':
+                variables.append(f"a{i+1}")
+                columnVariables.append(f"a{i+1}")
                 if data['functionType']== 'Max':
                     data["objective"].append(self.M)
                 else :
@@ -114,6 +134,8 @@ class LPSolver:
                     else:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             else:
+                variables.append(f"s{i+1}")
+                columnVariables.append(f"s{i+1}")
                 data["objective"].append(0)
                 for j in range(data["constraintsNumber"]):
                     if j==i:
@@ -146,15 +168,20 @@ class LPSolver:
         for i, row in enumerate(input):
             for j, value in enumerate(row):
                 input_array[i][j] = value
-        return input_array,maxmize,artificialVariables
+        return input_array,maxmize,artificialVariables,variables,columnVariables
 
 
     def simplexData(self,data):
+        variables=[]
+        columnVariables=[]
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
+            variables.append(f"x{i+1}")
         for i in range(data["constraintsNumber"]+1):
             data["objective"].append(0)
         for i in range(data["constraintsNumber"]):
+            variables.append(f"s{i+1}")
+            columnVariables.append(f"s{i+1}")
             for j in range(data["constraintsNumber"]):
                 if j==i:
                     data["constraints"][j].insert(len(data["constraints"][j])-1,1)
@@ -169,10 +196,10 @@ class LPSolver:
             input.append(data["constraints"][i])
         input = [[float(value) for value in row] for row in input]
         input=np.array(input)
-        return input,maxmize
+        return input,maxmize,variables,columnVariables
 
-    def secondPhaseData(self,input,BasicIndex,Pivot,data):
-        firstRow=[]
+    def secondPhaseData(self,input,BasicIndex,Pivot,data,variables):
+        newVariables=[]
         numOfUnresricted=0
         artificialVariables=[]
         for i in range(data["variablesNumber"]):
@@ -197,18 +224,20 @@ class LPSolver:
             input[0]=input[0]-input[0][Pivot[i]]*input[BasicIndex[i]]
         
         input_array=[]
-        for row in input:
+        for j, row in input:
             array=[]
             for i in range(len(row)):
                 if i in artificialVariables:
                     continue
                 array.append(row[i])
+                if j==0:
+                    newVariables.append(variables[i])
             input_array.append(array.copy())
         input_array = [[float(value) for value in row] for row in input_array]
         input_array=np.array(input_array)
-        return input_array
+        return input_array,newVariables
 
-    def twoPhase(self,input,maxmize,artificialVariables,data):
+    def twoPhase(self,input,maxmize,artificialVariables,data,variables,columnVariables):
         firstPhaseData=self.Simplex(input,False)
         for variable in artificialVariables:
             if variable in firstPhaseData["outputBasicIndex"][len(firstPhaseData["outputBasicIndex"])-1]:
@@ -216,41 +245,42 @@ class LPSolver:
             else :
                 firstPhaseData["optimal"]=False
         if firstPhaseData["optimal"]:
-            secondPhaseInput=self.secondPhaseData(firstPhaseData["output"][len(firstPhaseData["output"])-1],firstPhaseData["outputBasicIndex"][len(firstPhaseData["outputBasicIndex"])-1],firstPhaseData["outputPivot"][len(firstPhaseData["outputPivot"])-1],data)
-            secondPhaseData= self.Simplex(secondPhaseInput,maxmize)
+            secondPhaseInput,variables=self.secondPhaseData(firstPhaseData["output"][len(firstPhaseData["output"])-1],firstPhaseData["outputBasicIndex"][len(firstPhaseData["outputBasicIndex"])-1],firstPhaseData["outputPivot"][len(firstPhaseData["outputPivot"])-1],data)
+            secondPhaseData= self.Simplex(secondPhaseInput,maxmize,variables,firstPhaseData["outputBasicVariables"][len(firstPhaseData["outputBasicVariables"])-1])
             output=[]
-            outputBasicIndex=[]
-            outputPivot=[]
+            outputBasicVariables=[]
+            outputVariables=[]
             for i in range(len(firstPhaseData["output"])):
                 output.append(firstPhaseData["output"][i])
-                outputBasicIndex.append(firstPhaseData["outputBasicIndex"])
-                outputPivot.append(firstPhaseData["outputPivot"])
+                outputBasicVariables.append(firstPhaseData["outputBasicVariables"][i])
+                outputVariables.append(firstPhaseData["outputVariables"][i])
             for i in range(len(secondPhaseData["output"])):
                 output.append(secondPhaseData["output"][i])
-                outputBasicIndex.append(secondPhaseData["outputBasicIndex"])
-                outputPivot.append(secondPhaseData["outputPivot"])
+                outputBasicVariables.append(secondPhaseData["outputBasicVariables"][i])
+                outputVariables.append(secondPhaseData["outputVariables"][i])
 
             return{
                 "z":secondPhaseData["z"] ,
                 "x": secondPhaseData["x"]  ,
                 "optimal": secondPhaseData["optimal"] ,
                 "output":output ,
-                "outputBasicIndex":outputBasicIndex ,
-                "outputPivot":outputPivot ,
+                "outputBasicVariables":outputBasicVariables ,
+                "outputVariables":outputVariables ,
             }
         else :
             return firstPhaseData
 
-    def BigM(self,input,maxmize,artificialVariables):
-        outputData=self.Simplex(input,maxmize)
-        for variable in artificialVariables:
-            if variable in outputData["outputBasicIndex"][len(outputData["outputBasicIndex"])-1]:
-                continue
-            else :
+    def BigM(self,input,maxmize,artificialVariables,variables,columnVariables):
+        outputData=self.Simplex(input,maxmize,variables,columnVariables)
+        for string in outputData["outputBasicVariables"][len(outputData["outputBasicVariables"])-1]:
+            if 'a' in string:
                 outputData["optimal"]=False
+                break
+            else :
+                continue
         return outputData
 
-    def Simplex(self,input,maxmize):
+    def Simplex(self,input,maxmize,variables,columnVariables):
         n=input.shape[0]
         m=input.shape[1]
         basicIndex=[]
@@ -259,6 +289,9 @@ class LPSolver:
         outputBasicIndex=[]
         outputPivot=[]
         optimal=False
+        output.append(input.copy())
+        outputBasicIndex.append([])
+        outputPivot.append([])
         while(True):
             maxn,minn,imax,imin=self.getMaxMIN(input[0],m)
             pivot=0
@@ -292,6 +325,15 @@ class LPSolver:
 
         z=input[0][m-1]
         x=[]
+        outputVariables=[]
+        outputBasicVariables=[]
+        for i in range(len(output)):
+            outputVariables.append(variables.copy())
+            newBasicVariable=columnVariables.copy()
+            for j in range(len(outputBasicIndex[i])):
+                newBasicVariable[outputBasicIndex[i][j]-1]=variables[outputPivot[i][j]]
+            outputBasicVariables.append(newBasicVariable.copy())
+
         for i in range(1,n):
             x.append(input[i][m-1])
         return{
@@ -299,8 +341,8 @@ class LPSolver:
                 "x": x  ,
                 "optimal":optimal ,
                 "output":output ,
-                "outputBasicIndex":outputBasicIndex ,
-                "outputPivot":outputPivot ,
+                "outputBasicVariables":outputBasicVariables ,
+                "outputVariables":outputVariables ,
                 }
 
     def getMaxMIN(self,input,m):
