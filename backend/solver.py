@@ -15,7 +15,6 @@ class LPSolver:
         self.M=sp.symbols('m')
     
     def solver(self,data):
-        print(data)
         if data["method"]=="Simplex":
             input,maxmize=self.simplexData(data)
             return self.Simplex(input,maxmize)
@@ -210,8 +209,6 @@ class LPSolver:
 
     def twoPhase(self,input,maxmize,artificialVariables,data):
         firstPhaseData=self.Simplex(input,False)
-        print("first phase data")
-        print(firstPhaseData)
         for variable in artificialVariables:
             if variable in firstPhaseData["outputBasicIndex"][len(firstPhaseData["outputBasicIndex"])-1]:
                 continue
@@ -251,7 +248,6 @@ class LPSolver:
                 }
 
     def BigM(self,input,maxmize,artificialVariables):
-        print(input)
         outputData=self.Simplex(input,maxmize)
         for variable in artificialVariables:
             if variable in outputData["outputBasicIndex"][len(outputData["outputBasicIndex"])-1]:
@@ -290,24 +286,20 @@ class LPSolver:
                 if pivot<=0:
                     optimal=True
                     break
-            if len(basicIndex) < n - 1:
-                basicVariable,input=self.swapPivot(input,n,m,ipivot,basicIndex)
-                if basicVariable==-1:
-                    break
-                basicIndex.append(basicVariable)
-                pivotsIndex.append(ipivot)
-                output.append(input.copy())
-                outputBasicIndex.append(basicIndex.copy())
-                outputPivot.append(pivotsIndex.copy())
-            else:
+            
+            basicVariable,input=self.swapPivot(input,n,m,ipivot,basicIndex)
+            if basicVariable==-1:
                 break
+            basicIndex.append(basicVariable)
+            pivotsIndex.append(ipivot)
+            output.append(input.copy())
+            outputBasicIndex.append(basicIndex.copy())
+            outputPivot.append(pivotsIndex.copy())
+
         z=input[0][m-1]
         x=[]
         for i in range(1,n):
             x.append(input[i][m-1])
-        print(z)
-        print(optimal)
-        print(output)
         return{
                 "z":z ,
                 "x": x  ,
@@ -353,9 +345,6 @@ class LPSolver:
             return iMinRatio,input
         input[iMinRatio] = input[iMinRatio] /input[iMinRatio][ipivot]
         for i in range(n):
-            if i==2:
-                print("before swap")
-                print(input[i])
             if i==iMinRatio:
                 continue
             multiply = input[i][ipivot]
@@ -367,7 +356,7 @@ class LPSolver:
         minRatio=-1
         iMinRatio=-1
         for i in range(1,n):
-            if i in basicIndex or input[i][ipivot]==0:
+            if input[i][ipivot]==0:
                 continue
             ratio = input[i][m-1]/input[i][ipivot]
             if isinstance(ratio, sp.Basic):  # Check if input[i] is a SymPy expression
@@ -387,6 +376,7 @@ class LPSolver:
                 z =z+1
                 minRatio=ratio
                 iMinRatio=i
+                print(iMinRatio)
         return iMinRatio
 
 class GPSolver:
@@ -447,17 +437,11 @@ class GPSolver:
                     current_min = input[i][j]
                 if current_min>0:
                     satisfied[i]=False
-                    print(input)
-                    print(input[i][j])
                     break
 
-            print(z)
         x=[]
         for i in basicIndex:
             x.append(input[i][m-1])
-        print("satisfied goals")
-        print(satisfied)
-        print(input)
         return(
             satisfied,
             x,
@@ -470,7 +454,6 @@ class GPSolver:
         output=[]
         for i in range(len(input[n-1])):
             output.append(all(row[i] == 0 for row in input[:n]))
-            print(all(row[n] == 0 for row in input[:n]))
         return output
 
     def dataProcessing(self,data):
@@ -541,8 +524,6 @@ class GPSolver:
         return input_array,maxmize
     
     def getMaxMIN(self,input,m,AllZeros):
-        print("min max")
-        print(AllZeros)
         maxn=input[0]
         minn=input[0]
         imax=0
@@ -575,8 +556,6 @@ class GPSolver:
             if current_max<0:
                 maxn=input[i]
                 imax=i 
-        print("max num")
-        print(maxn)
         return maxn,minn,imax,imin
     
     def getMinRatio(self,input,n,m,ipivot,basicIndex,numberOfGoals):
