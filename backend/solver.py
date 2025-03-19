@@ -31,6 +31,7 @@ class LPSolver:
         lostObjective =[]
         variables=[]
         columnVariables=[]
+        columnVariables.append("z")
         for i in range(data["variablesNumber"]):
             lostObjective.append(0)
             variables.append(f"x{i+1}")
@@ -94,6 +95,7 @@ class LPSolver:
         columnVariables=[]
         numOfUnresricted=0
         variables=[]
+        columnVariables.append("z")
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
             variables.append(f"x{i+1}")
@@ -174,6 +176,7 @@ class LPSolver:
     def simplexData(self,data):
         variables=[]
         columnVariables=[]
+        columnVariables.append("z")
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
             variables.append(f"x{i+1}")
@@ -331,7 +334,7 @@ class LPSolver:
             outputVariables.append(variables.copy())
             newBasicVariable=columnVariables.copy()
             for j in range(len(outputBasicIndex[i])):
-                newBasicVariable[outputBasicIndex[i][j]-1]=variables[outputPivot[i][j]]
+                newBasicVariable[outputBasicIndex[i][j]]=variables[outputPivot[i][j]]
             outputBasicVariables.append(newBasicVariable.copy())
 
         for i in range(1,n):
