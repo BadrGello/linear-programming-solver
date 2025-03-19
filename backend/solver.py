@@ -423,7 +423,7 @@ class GPSolver:
         pass
 
     def solve(self,data):
-        input,maxmize=self.dataProcessing(data)
+        input,maxmize,variables,columnVariables=self.dataProcessing(data)
 
         numOfGoals=data["numberOfGoals"]
         satisfied=[]
@@ -434,7 +434,12 @@ class GPSolver:
         output=[]
         outputBasicIndex=[]
         outputPivot=[]
+        outputVariables=[]
+        outputBasicVariables=[]
         optimal=False
+        output.append(input.copy())
+        outputBasicIndex.append([])
+        outputPivot.append([])
         for i in range(numOfGoals):
             while(True):
                 maxn,minn,imax,imin=self.getMaxMIN(input[i],m,self.getZeros(input,i))
@@ -473,14 +478,23 @@ class GPSolver:
                     break
 
         x=[]
+        for i in range(len(output)):
+            outputVariables.append(variables.copy())
+            newBasicVariable=columnVariables.copy()
+            print("this")
+            print(newBasicVariable)
+            for j in range(len(outputBasicIndex[i])):
+                print(outputBasicIndex[i][j])
+                newBasicVariable[outputBasicIndex[i][j]]=variables[outputPivot[i][j]]
+            outputBasicVariables.append(newBasicVariable.copy())
         for i in range(numOfGoals,n):
             x.append(input[i][m-1])
         return{
             "satisfied":satisfied,
             "x":x,
             "output":output,
-            "outputBasicIndex":outputBasicIndex,
-            "outputPivot":outputPivot
+            "outputBasicVariables":outputBasicVariables,
+            "outputVaribles":outputVariables
         }
         
     def getZeros(self,input,n):
@@ -492,15 +506,24 @@ class GPSolver:
     def dataProcessing(self,data):
         symbols_array = sp.symbols(f'p1:{data["numberOfGoals"]+1}')
         G=[]
+        variables=[]
+        columnVariables=[]
         for i in range(data["numberOfGoals"]):
             G.append([])
+            columnVariables.append(f"z{i+1}")
         for i in range(data["variablesNumber"]):
+            variables.append(f"x{i+1}")
+            if data ["unrestrictedSignVariables"][i]==1:
+                variables.append(f"x{i+1}-")
             for j in range(data["numberOfGoals"]):
                 G[j].append(0)
                 if data ["unrestrictedSignVariables"][i]==1:
                     G[j].append(0)
         for i in range(data["constraintsNumber"]):
             if data["inequalities"][i]=='≥':
+                variables.append(f"s{i+1}")
+                variables.append(f"a{i+1}")
+                columnVariables.append(f"a{i+1}")
                 for j in range(data["numberOfGoals"]):
                     G[j].append(0)
                     if i==data["orderGoals"][j]:
@@ -515,6 +538,8 @@ class GPSolver:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             elif data["inequalities"][i]=='=':
+                variables.append(f"a{i+1}")
+                columnVariables.append(f"a{i+1}")
                 for j in range(data["numberOfGoals"]):
                     G[j].append(0)
                     if i==data["orderGoals"][j]:
@@ -527,6 +552,8 @@ class GPSolver:
                     else:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             else:
+                variables.append(f"s{i+1}")
+                columnVariables.append(f"s{i+1}")
                 for j in range(data["numberOfGoals"]):
                     G[j].append(0)
                 for j in range(data["constraintsNumber"]):
@@ -554,7 +581,7 @@ class GPSolver:
         maxmize=False
         if data["functionType"]=="Max":
             maxmize=True
-        return input_array,maxmize
+        return input_array,maxmize,variables,columnVariables
     
     def getMaxMIN(self,input,m,AllZeros):
         maxn=input[0]
@@ -654,4 +681,4 @@ data = {
     "orderGoals": [0, 1, 2],
 }
 x=GPSolver()
-#print(x.solve(data))
+print(x.solve(data))
