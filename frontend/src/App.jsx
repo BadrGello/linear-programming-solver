@@ -355,10 +355,9 @@ function App() {
                   <thead>
                     <tr>
                       <th>Basic Variables</th>
-                      {output.outputVariables[0] && output.outputVariables[0].slice(0, -1).map((colName, colIndex) => (
+                      {output.outputVariables[iterationIndex] && output.outputVariables[iterationIndex].map((colName, colIndex) => (
                         <th key={colIndex}>{colName}</th>
                       ))}
-                      <th>{output.outputVariables[0] && output.outputVariables[0][output.outputVariables[0].length - 1]}</th>
                       <th>Solution</th>
                     </tr>
                   </thead>
@@ -366,11 +365,9 @@ function App() {
                     {iterationMatrix.map((row, rowIndex) => (
                       <tr key={rowIndex}>
                         <td>{output.outputBasicVariables[iterationIndex] && output.outputBasicVariables[iterationIndex][rowIndex]}</td>
-                        {row.slice(0, -2).map((cell, cellIndex) => (
+                        {row.map((cell, cellIndex) => (
                           <td key={cellIndex}>{cell !== undefined ? Number(cell).toFixed(5).replace(/\.?0+$/, '') : '0'}</td>
                         ))}
-                        <td>{row[row.length - 2] !== undefined ? Number(row[row.length - 2]).toFixed(5).replace(/\.?0+$/, '') : '0'}</td>
-                        <td>{row[row.length - 1] !== undefined ? Number(row[row.length - 1]).toFixed(5).replace(/\.?0+$/, '') : '0'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -378,7 +375,7 @@ function App() {
               </div>
             )) : 
             <p>No iteration data available</p>
-          }
+                }
         </div>
       )}
     </div>
