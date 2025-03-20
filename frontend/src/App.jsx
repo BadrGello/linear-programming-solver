@@ -119,6 +119,13 @@ function App() {
       setOutput(response.data);
       setShowOutput(true);
 
+      // "optimal": true or false
+      // "output": [[iteration 1 matrix], [iteration 2 matrix], ...]
+      // "outputBasicVariables": [[iteration 1 Basic column], ...App.]
+      // "outputVariables"[0]: First Row names (all variables names)
+      // "x": solution, get variables names from outputBasicVariables[-1]
+      // "z": z
+
     } catch (error) {
       console.error('Error sending data to server:', error);
       alert("Error sending data to server");
@@ -127,36 +134,35 @@ function App() {
 
     //EXAMPLE:
 
+    // const optimalSolution = { X1: 3, X2: 5, X3: 0 };
+    // const optimalValue = 15;
+    // const problemStatus = "Optimal";
+    // const goalSatisfaction = { Goal1: "Satisfied", Goal2: "Not Satisfied" };
 
-    const optimalSolution = { X1: 3, X2: 5, X3: 0 };
-    const optimalValue = 15;
-    const problemStatus = "Optimal";
-    const goalSatisfaction = { Goal1: "Satisfied", Goal2: "Not Satisfied" };
+    // // Example Iteration Tables (Replace with real computation)
+    // const steps = [
+    //   {
+    //     iteration: 1,
+    //     table: [
+    //       ["Basic Variables", "X1", "X2", "X3", "S1", "S2", "a1"],
+    //       ["Z", 0, 0, 0, 1, 1, 0],
+    //       ["S1", 1, -1, 0, 0, 0, 1],
+    //       ["S2", 0, 1, -1, 0, 0, 0],
+    //     ],
+    //   },
+    //   {
+    //     iteration: 2,
+    //     table: [
+    //       ["Basic Variables", "X1", "X2", "X3", "S1", "S2", "a1"],
+    //       ["Z", 3, 5, 0, 0, 0, 0],
+    //       ["S1", 0, 0, 0, 1, 1, 0],
+    //       ["S2", 0, 1, -1, 0, 0, 0],
+    //     ],
+    //   },
+    // ];
 
-    // Example Iteration Tables (Replace with real computation)
-    const steps = [
-      {
-        iteration: 1,
-        table: [
-          ["Basic Variables", "X1", "X2", "X3", "S1", "S2", "a1"],
-          ["Z", 0, 0, 0, 1, 1, 0],
-          ["S1", 1, -1, 0, 0, 0, 1],
-          ["S2", 0, 1, -1, 0, 0, 0],
-        ],
-      },
-      {
-        iteration: 2,
-        table: [
-          ["Basic Variables", "X1", "X2", "X3", "S1", "S2", "a1"],
-          ["Z", 3, 5, 0, 0, 0, 0],
-          ["S1", 0, 0, 0, 1, 1, 0],
-          ["S2", 0, 1, -1, 0, 0, 0],
-        ],
-      },
-    ];
-
-    setShowOutput(true);
-    setOutput({ optimalSolution, optimalValue, problemStatus, goalSatisfaction, steps })
+    // setShowOutput(true);
+    // setOutput({ optimalSolution, optimalValue, problemStatus, goalSatisfaction, steps })
   }
 
   return (
@@ -296,52 +302,85 @@ function App() {
       • The Tables used for the solution at each step in a readable trackable format, for
       example: in a file. */}
 
+
+      {/* 
+      // "optimal": true or false - Display "Optimal Solution Found" or "No Optimal Solution"
+      // "output": [[iteration 1 matrix], [iteration 2 matrix], ...] - Use this for iteration tables
+      // "outputBasicVariables": [[iteration 1 Basic column], ...] - Use this to show the basic variables per iteration
+      // "outputVariables"[0]: First Row names (all variables names) - Column names for the iteration tables
+      // "x": solution, get variables names from outputBasicVariables[-1] - Display decision variables from the final basic variables
+      // "z": z - The value of the objective function
+      */}
+
       {showOutput && (
         <div className="output">
           <h2>Optimal Solution</h2>
           {output && (
             <div>
+              <p><strong>Problem Status:</strong> {output.optimal ? "Optimal Solution Found" : "No Optimal Solution"}</p>
+              <p><strong>Objective Function Value:</strong> Z = {output.z ? Number(output.z).toFixed(5).replace(/\.?0+$/, '') : 'N/A'}</p>
+
               <p><strong>Decision Variables:</strong></p>
               <ul>
-                {Object.entries(output.optimalSolution).map(([varName, value]) => (
-                  <li key={varName}>{varName}: {value}</li>
-                ))}
+                {output.outputBasicVariables && output.outputBasicVariables[output.outputBasicVariables.length - 1] && output.x ? 
+                  output.outputBasicVariables[output.outputBasicVariables.length - 1].map((varName, idx) => (
+                    varName !== 'z' && (
+                      <li key={idx}>{varName} = {Number(output.x[idx-1]).toFixed(5).replace(/\.?0+$/, '')}</li>
+                    )
+                  )) : 
+                  <li>No decision variables available</li>
+                }
               </ul>
-              <p><strong>Objective Function Value:</strong> {"Z = "+output.optimalValue}</p>
-              <p><strong>Problem Status:</strong> {output.problemStatus}</p>
-              {method === "Goal Programming" &&
-              <>
-              <h3>Goal Satisfaction</h3>
-              <ul>
-                {Object.entries(output.goalSatisfaction).map(([goal, status], index) => (
-                  <li key={index}>{goal}: {status}</li>
-                ))}
-              </ul>
-              </>}
+
+              {method === "Goal Programming" && output.goalSatisfaction && (
+                <>
+                  <h3>Goal Satisfaction</h3>
+                  <ul>
+                    {Object.entries(output.goalSatisfaction).map(([goal, status], index) => (
+                      <li key={index}>{goal}: {status}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           )}
 
           {/* Iteration Tables */}
           <h2>Solution Steps</h2>
-          {output.steps.map(({ iteration, table }) => (
-            <div key={iteration} className="iteration-table">
-              <h3>Iteration {iteration}</h3>
-              <table border="1">
-                <tbody>
-                  {table.map((row, rowIndex) => (
-                    <tr key={rowIndex}>
-                      {row.map((cell, cellIndex) => (
-                        <td key={cellIndex} className="cell">{cell}</td>
+          {output.output && output.outputVariables && output.outputBasicVariables ? 
+            output.output.map((iterationMatrix, iterationIndex) => (
+              <div key={iterationIndex} className="iteration-table">
+                <h3>Iteration {iterationIndex + 1}</h3>
+                <table border="1">
+                  <thead>
+                    <tr>
+                      <th>Basic Variables</th>
+                      {output.outputVariables[0] && output.outputVariables[0].slice(0, -1).map((colName, colIndex) => (
+                        <th key={colIndex}>{colName}</th>
                       ))}
+                      <th>{output.outputVariables[0] && output.outputVariables[0][output.outputVariables[0].length - 1]}</th>
+                      <th>Solution</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))}
+                  </thead>
+                  <tbody>
+                    {iterationMatrix.map((row, rowIndex) => (
+                      <tr key={rowIndex}>
+                        <td>{output.outputBasicVariables[iterationIndex] && output.outputBasicVariables[iterationIndex][rowIndex]}</td>
+                        {row.slice(0, -2).map((cell, cellIndex) => (
+                          <td key={cellIndex}>{cell !== undefined ? Number(cell).toFixed(5).replace(/\.?0+$/, '') : '0'}</td>
+                        ))}
+                        <td>{row[row.length - 2] !== undefined ? Number(row[row.length - 2]).toFixed(5).replace(/\.?0+$/, '') : '0'}</td>
+                        <td>{row[row.length - 1] !== undefined ? Number(row[row.length - 1]).toFixed(5).replace(/\.?0+$/, '') : '0'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )) : 
+            <p>No iteration data available</p>
+          }
         </div>
       )}
-
     </div>
   )
 }

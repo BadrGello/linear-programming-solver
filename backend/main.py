@@ -27,19 +27,9 @@ def solve():
 
     # Process the data here
     x=LPSolver()
-    print(x.solver(data))
-            
-
-
-
-    # Result to send to frontend
-    result = {
-        "message": "Hello from backend",
-        "z": 120,
-        "x": [3, 7, 0],
-        "slack": [0, 10],
-    }
-
+    result = x.solver(data)
+    result["output"] = [arr.tolist() for arr in result["output"]]
+    print(result)    
     result = jsonify(result)
     return result
 
