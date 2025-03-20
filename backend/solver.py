@@ -227,8 +227,6 @@ class LPSolver:
         print(input[0])
         for i in range(1,len(columnVariables)):
             j=variables.index(columnVariables[i])
-            print(input[0][i])
-            print(input[j])
             input[0]=input[0]-input[0][j]*input[i]
             
         input_array=[]
@@ -505,6 +503,11 @@ class GPSolver:
             outputBasicVariables.append(newBasicVariable.copy())
         for i in range(numOfGoals,n):
             x.append(input[i][m-1])
+        output = [
+                np.array([[str(elem) for elem in row] for row in matrix]) 
+                for matrix in output
+            ]
+        x=[float(elem) for elem in x]
         return{
             "satisfied":satisfied,
             "x":x,
