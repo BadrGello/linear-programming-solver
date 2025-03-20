@@ -201,7 +201,7 @@ class LPSolver:
         input=np.array(input)
         return input,maxmize,variables,columnVariables
 
-    def secondPhaseData(self,input,BasicIndex,Pivot,data,variables):
+    def secondPhaseData(self,input,data,variables,columnVariables):
         newVariables=[]
         numOfUnresricted=0
         artificialVariables=[]
@@ -223,32 +223,37 @@ class LPSolver:
         data["objective"].append(0)
         for i in range(len(input[0])):
             input[0][i]=data["objective"][i]
-        for i in range(len(Pivot)):
-            input[0]=input[0]-input[0][Pivot[i]]*input[BasicIndex[i]]
+        for i in range(1,len(columnVariables)):
+            j=variables.index(columnVariables[i])
+            input[0]=input[0]-input[0][i]*input[j]
         
         input_array=[]
-        for j, row in input:
+        for j, row in enumerate(input):
             array=[]
+            k=0
             for i in range(len(row)):
                 if i in artificialVariables:
                     continue
                 array.append(row[i])
-                if j==0:
+                if j==0 and not i==len(row)-1:
                     newVariables.append(variables[i])
+    
             input_array.append(array.copy())
         input_array = [[float(value) for value in row] for row in input_array]
         input_array=np.array(input_array)
+        print(newVariables)
         return input_array,newVariables
 
     def twoPhase(self,input,maxmize,artificialVariables,data,variables,columnVariables):
-        firstPhaseData=self.Simplex(input,False)
-        for variable in artificialVariables:
-            if variable in firstPhaseData["outputBasicIndex"][len(firstPhaseData["outputBasicIndex"])-1]:
-                continue
-            else :
+        firstPhaseData=self.Simplex(input,False,variables,columnVariables)
+        for string in firstPhaseData["outputBasicVariables"][len(firstPhaseData["outputBasicVariables"])-1]:
+            if 'a' in string:
                 firstPhaseData["optimal"]=False
+                break
+            else :
+                continue
         if firstPhaseData["optimal"]:
-            secondPhaseInput,variables=self.secondPhaseData(firstPhaseData["output"][len(firstPhaseData["output"])-1],firstPhaseData["outputBasicIndex"][len(firstPhaseData["outputBasicIndex"])-1],firstPhaseData["outputPivot"][len(firstPhaseData["outputPivot"])-1],data)
+            secondPhaseInput,variables=self.secondPhaseData(firstPhaseData["output"][len(firstPhaseData["output"])-1],data,firstPhaseData["outputVariables"][len(firstPhaseData["outputVariables"])-1],firstPhaseData["outputBasicVariables"][len(firstPhaseData["outputBasicVariables"])-1])
             secondPhaseData= self.Simplex(secondPhaseInput,maxmize,variables,firstPhaseData["outputBasicVariables"][len(firstPhaseData["outputBasicVariables"])-1])
             output=[]
             outputBasicVariables=[]
