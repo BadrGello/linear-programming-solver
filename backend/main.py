@@ -29,7 +29,8 @@ def solve():
     x=LPSolver()
     result = x.solver(data)
     result["output"] = [arr.tolist() for arr in result["output"]]
-    print(result)    
+    print(result)
+    print(type(result["output"][0][1][1]))    
     result = jsonify(result)
     return result
 

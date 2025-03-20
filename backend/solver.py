@@ -207,6 +207,7 @@ class LPSolver:
         artificialVariables=[]
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
+            print(f"here{data["objective"][i]}")
             if data ["unrestrictedSignVariables"][i]==1:
                 data["objective"].insert(i+1+numOfUnresricted,data["objective"][i+numOfUnresricted] *(-1))
                 numOfUnresricted +=1
@@ -223,10 +224,13 @@ class LPSolver:
         data["objective"].append(0)
         for i in range(len(input[0])):
             input[0][i]=data["objective"][i]
+        print(input[0])
         for i in range(1,len(columnVariables)):
             j=variables.index(columnVariables[i])
-            input[0]=input[0]-input[0][i]*input[j]
-        
+            print(input[0][i])
+            print(input[j])
+            input[0]=input[0]-input[0][j]*input[i]
+            
         input_array=[]
         for j, row in enumerate(input):
             array=[]
@@ -242,6 +246,7 @@ class LPSolver:
         input_array = [[float(value) for value in row] for row in input_array]
         input_array=np.array(input_array)
         print(newVariables)
+        print(input_array)
         return input_array,newVariables
 
     def twoPhase(self,input,maxmize,artificialVariables,data,variables,columnVariables):
@@ -280,6 +285,12 @@ class LPSolver:
 
     def BigM(self,input,maxmize,artificialVariables,variables,columnVariables):
         outputData=self.Simplex(input,maxmize,variables,columnVariables)
+        outputData["output"] = [
+                np.array([[str(elem) for elem in row] for row in matrix]) 
+                for matrix in outputData["output"]
+            ]
+        outputData["x"]=[float(elem) for elem in outputData["x"]]
+        outputData["z"]=float(outputData["z"])
         for string in outputData["outputBasicVariables"][len(outputData["outputBasicVariables"])-1]:
             if 'a' in string:
                 outputData["optimal"]=False
