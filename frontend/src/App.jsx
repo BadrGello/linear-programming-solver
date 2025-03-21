@@ -325,8 +325,8 @@ function App() {
                 <>
                   <h3>Goal Satisfaction</h3>
                   <ul>
-                    {Object.entries(output.satisfied).map((status, index) => (
-                      <li key={index}> Goal {index+1}: {status ? "Satisfied" : "Not satisfied"}</li>
+                    {Object.entries(output.satisfied).map(([key, value], index) => (
+                      <li key={index}>Goal {index + 1}: {value ? "Satisfied" : "Not satisfied"}</li>
                     ))}
                   </ul>
                 </>
@@ -355,7 +355,15 @@ function App() {
                       <tr key={rowIndex}>
                         <td>{output.outputBasicVariables[iterationIndex] && output.outputBasicVariables[iterationIndex][rowIndex]}</td>
                         {row.map((cell, cellIndex) => (
-                          <td key={cellIndex}>{typeof cell === 'string' ? cell : (cell !== undefined ? Number(cell).toFixed(5).replace(/\.?0+$/, '') : '0')}</td>
+                          <td key={cellIndex}>
+                            {typeof cell === 'string' 
+                              ? cell.replace(/(-?\d*\.?\d+(?:e[+-]?\d+)?)\*(\w+)/, (match, number, variable) => {
+                                  const roundedNumber = Number(number).toFixed(5).replace(/\.?0+$/, '');
+                                  return roundedNumber === '0' || roundedNumber === '-0'  ? '0' : `${roundedNumber}*${variable}`;
+                                }) 
+                              : (cell !== undefined ? Number(cell).toFixed(5).replace(/\.?0+$/, '') : '0')
+                            }
+                          </td>                
                         ))}
                       </tr>
                     ))}
