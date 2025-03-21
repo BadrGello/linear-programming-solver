@@ -457,7 +457,6 @@ class GPSolver:
         pass
 
     def solve(self,data):
-        print(data)
         input,maxmize,variables,columnVariables=self.dataProcessing(data)
 
         numOfGoals=data["numberOfGoals"]
@@ -513,6 +512,7 @@ class GPSolver:
                     break
 
         x=[]
+        z=[]
         for i in range(len(output)):
             outputVariables.append(variables.copy())
             newBasicVariable=columnVariables.copy()
@@ -521,12 +521,17 @@ class GPSolver:
             outputBasicVariables.append(newBasicVariable.copy())
         for i in range(numOfGoals,n):
             x.append(input[i][m-1])
+        for i in range(numOfGoals):
+            z.append(input[i][m-1])
         output = [
                 np.array([[f"{elem:.3f}" if isinstance(elem, sp.Float) else str(elem) for elem in row] for row in matrix]) 
                 for matrix in output
             ]
         x=[float(elem) for elem in x]
+        z=[str(elem) for elem in z]
+        print(f"z:{z}")
         return{
+            "z":z,
             "satisfied":satisfied,
             "x":x,
             "output":output,
