@@ -530,7 +530,7 @@ class GPSolver:
             "x":x,
             "output":output,
             "outputBasicVariables":outputBasicVariables,
-            "outputVaribles":outputVariables
+            "outputVariables":outputVariables
         }
         
     def getZeros(self,input,n):
