@@ -546,7 +546,7 @@ class GPSolver:
         return output
 
     def dataProcessing(self,data):
-        symbols_array = sp.symbols(f'p1:{data["numberOfGoals"]+1}')
+        symbols_array =  [sp.symbols(f'p{num}') for num in data["orderOfP"]]
         G=[]
         variables=[]
         columnVariables=[]
@@ -714,17 +714,18 @@ class GPSolver:
 #y=np.array([[-3,-5,0,0,0,0],[1,0,1,0,0,4],[0,2,0,1,0,12],[3,2,0,0,1,18]])
 #z,x1,a,b,c,d=x.Simplex(y,True)
 #print(b[1])
-# data = {
-#     "method": "gp",
-#     "variablesNumber": 2,
-#     "constraintsNumber": 4,
-#     "functionType": "max",
-#     "objective": [100, 60],
-#     "constraints": [[7, 3, 40], [10, 5, 60], [5, 4, 35], [100, 60, 600]],
-#     "inequalities": ['≥', '≥', '≥', '≤'],
-#     "unrestrictedSignVariables": [0, 0],
-#     "numberOfGoals": 3,
-#     "orderGoals": [0, 1, 2],
-# }
-# x=GPSolver()
-# print(x.solve(data))
+data = {
+     "method": "gp",
+     "variablesNumber": 2,
+     "constraintsNumber": 4,
+     "functionType": "max",
+     "objective": [100, 60],
+     "constraints": [[7, 3, 40], [10, 5, 60], [5, 4, 35], [100, 60, 600]],
+     "inequalities": ['≥', '≥', '≥', '≤'],
+     "unrestrictedSignVariables": [0, 0],
+     "numberOfGoals": 3,
+     "orderGoals": [0, 1, 2],
+     "orderOfP":[1,2,2]
+ }
+x=GPSolver()
+print(x.solve(data))
