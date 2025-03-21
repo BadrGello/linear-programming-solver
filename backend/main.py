@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
-from solver import LPSolver
+from solver import LPSolver, GPSolver
 import numpy as np
 
 app = Flask(__name__)
@@ -26,8 +26,16 @@ def solve():
     # }
 
     # Process the data here
-    x=LPSolver()
-    result = x.solver(data)
+    result = None
+    if (data["method"] == "Goal Programming"):
+        x = GPSolver() 
+        result = x.solve(data)
+    else: 
+        x = LPSolver()
+        result = x.solver(data)
+
+    
+    # print(result)
     result["output"] = [arr.tolist() for arr in result["output"]]
     print(result)
     print(type(result["output"][0][1][1]))    

@@ -106,7 +106,9 @@ function App() {
       constraints: constraints.map(row => row.map(val => val === '' ? 0 : parseInt(val))),
       inequalities,
       unrestrictedSignVariables,
-      priorityLevels,
+      numberOfGoals: priorityLevels.length - priorityLevels.filter(level => level === "Constraint").length,
+      orderGoals: priorityLevels,
+
     }
 
     console.log('Solving...')
@@ -132,37 +134,6 @@ function App() {
       setShowOutput(false);
     }
 
-    //EXAMPLE:
-
-    // const optimalSolution = { X1: 3, X2: 5, X3: 0 };
-    // const optimalValue = 15;
-    // const problemStatus = "Optimal";
-    // const goalSatisfaction = { Goal1: "Satisfied", Goal2: "Not Satisfied" };
-
-    // // Example Iteration Tables (Replace with real computation)
-    // const steps = [
-    //   {
-    //     iteration: 1,
-    //     table: [
-    //       ["Basic Variables", "X1", "X2", "X3", "S1", "S2", "a1"],
-    //       ["Z", 0, 0, 0, 1, 1, 0],
-    //       ["S1", 1, -1, 0, 0, 0, 1],
-    //       ["S2", 0, 1, -1, 0, 0, 0],
-    //     ],
-    //   },
-    //   {
-    //     iteration: 2,
-    //     table: [
-    //       ["Basic Variables", "X1", "X2", "X3", "S1", "S2", "a1"],
-    //       ["Z", 3, 5, 0, 0, 0, 0],
-    //       ["S1", 0, 0, 0, 1, 1, 0],
-    //       ["S2", 0, 1, -1, 0, 0, 0],
-    //     ],
-    //   },
-    // ];
-
-    // setShowOutput(true);
-    // setOutput({ optimalSolution, optimalValue, problemStatus, goalSatisfaction, steps })
   }
 
   return (
@@ -193,12 +164,13 @@ function App() {
           ))}
         </select>
 
-        <label className="functionType">Select the type of objective function:</label>
+        {method != "Goal Programming" && <><label className="functionType">Select the type of objective function:</label>
         <select value={functionType} onChange={(e) => setFunctionType(e.target.value)} name="functionType" id="functionType">
           {["Max", "Min"].map((word) => (
             <option value={word}>{word}</option>
           ))}
         </select>
+        </>}
       </div>
 
       {/* Objective Function Section */}
@@ -366,7 +338,7 @@ function App() {
                       <tr key={rowIndex}>
                         <td>{output.outputBasicVariables[iterationIndex] && output.outputBasicVariables[iterationIndex][rowIndex]}</td>
                         {row.map((cell, cellIndex) => (
-                          <td key={cellIndex}>{cell !== undefined ? Number(cell).toFixed(5).replace(/\.?0+$/, '') : '0'}</td>
+                          <td key={cellIndex}>{typeof cell === 'string' ? cell : (cell !== undefined ? Number(cell).toFixed(5).replace(/\.?0+$/, '') : '0')}</td>
                         ))}
                       </tr>
                     ))}
