@@ -32,12 +32,16 @@ class LPSolver:
         variables=[]
         columnVariables=[]
         columnVariables.append("z")
+        numOfUnresricted=0
         for i in range(data["variablesNumber"]):
             lostObjective.append(0)
             variables.append(f"x{i+1}")
             if data ["unrestrictedSignVariables"][i]==1:
                 lostObjective.append(0)
                 variables.append(f"x{i+1}-")
+                for j in range(data["constraintsNumber"]):
+                    data["constraints"][j].insert(i+1+numOfUnresricted,data["constraints"][j][i+numOfUnresricted] *(-1))
+                numOfUnresricted +=1
         for i in range(data["constraintsNumber"]):
             if data["inequalities"][i]=='≥':
                 lostObjective.append(0)
@@ -103,6 +107,8 @@ class LPSolver:
             if data ["unrestrictedSignVariables"][i]==1:
                 data["objective"].insert(i+1+numOfUnresricted,data["objective"][i+numOfUnresricted] *(-1))
                 variables.insert(i+1+numOfUnresricted,f"x{i+1}-")
+                for j in range(data["constraintsNumber"]):
+                    data["constraints"][j].insert(i+1+numOfUnresricted,data["constraints"][j][i+numOfUnresricted] *(-1))
                 numOfUnresricted +=1
         for i in range(data["constraintsNumber"]):
             if data["inequalities"][i]=='≥':
@@ -145,7 +151,6 @@ class LPSolver:
                     else:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
         data["objective"].append(0)
-        
         for i in artificialVariables:
             for j in range(len(data["constraints"][i])):
                 if data['functionType']== 'Max':
@@ -163,7 +168,7 @@ class LPSolver:
         input.append(data["objective"])
         for i in range(data["constraintsNumber"]):
             input.append(data["constraints"][i])
-        input = [[sp.Float(value) if isinstance(value, (int, float)) else value for value in row] for row in input]
+        input = [[sp.Float(round(value, 3)) if isinstance(value, (int, float)) else value for value in row] for row in input]
         input_array = np.empty((len(input), len(input[1])), dtype=object)
 
         # Fill the NumPy array with the values
@@ -202,12 +207,12 @@ class LPSolver:
         return input,maxmize,variables,columnVariables
 
     def secondPhaseData(self,input,data,variables,columnVariables):
+        print(input)
         newVariables=[]
         numOfUnresricted=0
         artificialVariables=[]
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
-            print(f"here{data["objective"][i]}")
             if data ["unrestrictedSignVariables"][i]==1:
                 data["objective"].insert(i+1+numOfUnresricted,data["objective"][i+numOfUnresricted] *(-1))
                 numOfUnresricted +=1
@@ -224,7 +229,6 @@ class LPSolver:
         data["objective"].append(0)
         for i in range(len(input[0])):
             input[0][i]=data["objective"][i]
-        print(input[0])
         for i in range(1,len(columnVariables)):
             j=variables.index(columnVariables[i])
             input[0]=input[0]-input[0][j]*input[i]
@@ -243,7 +247,6 @@ class LPSolver:
             input_array.append(array.copy())
         input_array = [[float(value) for value in row] for row in input_array]
         input_array=np.array(input_array)
-        print(newVariables)
         print(input_array)
         return input_array,newVariables
 
@@ -284,11 +287,21 @@ class LPSolver:
     def BigM(self,input,maxmize,artificialVariables,variables,columnVariables):
         outputData=self.Simplex(input,maxmize,variables,columnVariables)
         outputData["output"] = [
-                np.array([[str(elem) for elem in row] for row in matrix]) 
+                np.array([[f"{elem:.3f}" if isinstance(elem, sp.Float) else str(elem) for elem in row] for row in matrix]) 
                 for matrix in outputData["output"]
             ]
-        outputData["x"]=[float(elem) for elem in outputData["x"]]
-        outputData["z"]=float(outputData["z"])
+        outputData["x"]=[float(elem) for elem in outputData["x"] if isinstance(elem, sp.Float)]
+        if isinstance(outputData["z"], sp.Float):
+            outputData["z"]=float(outputData["z"])
+        else :
+            coeff = outputData["z"].coeff(self.M)
+            if coeff>1e-10:
+                print(f"here{coeff}")
+                print(outputData["z"])
+                outputData["z"]=str(outputData["z"])
+            else:
+                outputData["z"]=outputData["z"]-coeff*self.M
+                outputData["z"]=float(outputData["z"])
         for string in outputData["outputBasicVariables"][len(outputData["outputBasicVariables"])-1]:
             if 'a' in string:
                 outputData["optimal"]=False
@@ -318,6 +331,9 @@ class LPSolver:
                 ipivot=imin
                 if isinstance(pivot, sp.Basic):  # Check if pivot is a SymPy expression
                     pivot = pivot.subs(self.M, float('inf')) if pivot.has(self.M) else pivot
+                if isinstance(pivot,sp.Float):
+                    pivot = sp.Float(round(pivot, 3))
+                
                 if pivot>=0:
                     optimal=True
                     break
@@ -327,7 +343,12 @@ class LPSolver:
                 ipivot=imax
                 if isinstance(pivot, sp.Basic):  # Check if pivot is a SymPy expression
                     pivot = pivot.subs(self.M, float('inf')) if pivot.has(self.M) else pivot
+                if isinstance(pivot,sp.Float):
+                    pivot = sp.Float(round(pivot, 3))
+                print(f"max{pivot}")
+                print(pivot<=0)
                 if pivot<=0:
+                    print("hello")
                     optimal=True
                     break
             
@@ -429,7 +450,6 @@ class LPSolver:
                 z =z+1
                 minRatio=ratio
                 iMinRatio=i
-                print(iMinRatio)
         return iMinRatio
 
 class GPSolver:
@@ -495,16 +515,13 @@ class GPSolver:
         for i in range(len(output)):
             outputVariables.append(variables.copy())
             newBasicVariable=columnVariables.copy()
-            print("this")
-            print(newBasicVariable)
             for j in range(len(outputBasicIndex[i])):
-                print(outputBasicIndex[i][j])
                 newBasicVariable[outputBasicIndex[i][j]]=variables[outputPivot[i][j]]
             outputBasicVariables.append(newBasicVariable.copy())
         for i in range(numOfGoals,n):
             x.append(input[i][m-1])
         output = [
-                np.array([[str(elem) for elem in row] for row in matrix]) 
+                np.array([[f"{elem:.3f}" if isinstance(elem, sp.Float) else str(elem) for elem in row] for row in matrix]) 
                 for matrix in output
             ]
         x=[float(elem) for elem in x]
@@ -527,6 +544,7 @@ class GPSolver:
         G=[]
         variables=[]
         columnVariables=[]
+        numOfUnresricted=0
         for i in range(data["numberOfGoals"]):
             G.append([])
             columnVariables.append(f"z{i+1}")
@@ -534,6 +552,9 @@ class GPSolver:
             variables.append(f"x{i+1}")
             if data ["unrestrictedSignVariables"][i]==1:
                 variables.append(f"x{i+1}-")
+                for j in range(data["constraintsNumber"]):
+                    data["constraints"][j].insert(i+1+numOfUnresricted,data["constraints"][j][i+numOfUnresricted] *(-1))
+                    numOfUnresricted +=1
             for j in range(data["numberOfGoals"]):
                 G[j].append(0)
                 if data ["unrestrictedSignVariables"][i]==1:
