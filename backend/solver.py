@@ -397,6 +397,8 @@ class LPSolver:
 
         for i in range(1,n):
             x.append(input[i][m-1])
+        print("slackVariables")
+        print(slackVariables)
         return{
                 "z":z ,
                 "x": x  ,
@@ -571,7 +573,7 @@ class GPSolver:
         return output
 
     def dataProcessing(self,data):
-        symbols_array =  [sp.symbols(f'p{num}') for num in data[""]]
+        symbols_array =  [sp.symbols(f'p{num}') for num in data["orderOfP"]]
         G=[]
         variables=[]
         columnVariables=[]
@@ -661,7 +663,7 @@ class GPSolver:
         maxmize=False
         if data["functionType"]=="Max":
             maxmize=True
-        return input_array,maxmize,variables,columnVariables
+        return input_array,maxmize,variables,columnVariables,slackVariables
     
     def getMaxMIN(self,input,m,AllZeros):
         maxn=input[0]
