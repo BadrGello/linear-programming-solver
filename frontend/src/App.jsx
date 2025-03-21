@@ -96,7 +96,23 @@ function App() {
 
   }
 
+  const createOrderGoals = (priorityLevels) => {
+    // Filter out the priorities and sort them in ascending order
+    const priorities = priorityLevels.filter(level => level.startsWith('P')).sort((a, b) => {
+      const numA = parseInt(a.slice(1));
+      const numB = parseInt(b.slice(1));
+      return numA - numB; // Sort in ascending order
+    });
+  
+    // Map the sorted priorities to their indices in the original array
+    return priorities.map(priority => priorityLevels.indexOf(priority));
+  };  
+  
   const solve = async () => {
+
+    // priorityLevels = ["Constraint", "P2", "P1", "P3", "Constraint"]
+    // orderGoals = [2, 1, 3]
+
     const data = {
       method,
       variablesNumber,
@@ -107,7 +123,7 @@ function App() {
       inequalities,
       unrestrictedSignVariables,
       numberOfGoals: priorityLevels.length - priorityLevels.filter(level => level === "Constraint").length,
-      orderGoals: priorityLevels,
+      orderGoals: createOrderGoals(priorityLevels),
 
     }
 
@@ -127,6 +143,7 @@ function App() {
       // "outputVariables"[0]: First Row names (all variables names)
       // "x": solution, get variables names from outputBasicVariables[-1]
       // "z": z
+      // "satisfied": 
 
     } catch (error) {
       console.error('Error sending data to server:', error);
@@ -290,7 +307,7 @@ function App() {
           {output && (
             <div>
               <p><strong>Problem Status:</strong> {output.optimal ? "Optimal Solution Found" : "No Optimal Solution"}</p>
-              <p><strong>Objective Function Value:</strong> Z = {output.z ? Number(output.z).toFixed(5).replace(/\.?0+$/, '') : 'N/A'}</p>
+              {method != "Goal Programming" && <p><strong>Objective Function Value:</strong> Z = {output.z ? Number(output.z).toFixed(5).replace(/\.?0+$/, '') : 'N/A'}</p>}
 
               <p><strong>Decision Variables:</strong></p>
               <ul>
@@ -304,12 +321,12 @@ function App() {
                 }
               </ul>
 
-              {method === "Goal Programming" && output.goalSatisfaction && (
+              {method === "Goal Programming" && output.satisfied && (
                 <>
                   <h3>Goal Satisfaction</h3>
                   <ul>
-                    {Object.entries(output.goalSatisfaction).map(([goal, status], index) => (
-                      <li key={index}>{goal}: {status}</li>
+                    {Object.entries(output.satisfied).map(([key, value], index) => (
+                      <li key={index}>Goal {index + 1}: {value ? "Satisfied" : "Not satisfied"}</li>
                     ))}
                   </ul>
                 </>
@@ -338,7 +355,15 @@ function App() {
                       <tr key={rowIndex}>
                         <td>{output.outputBasicVariables[iterationIndex] && output.outputBasicVariables[iterationIndex][rowIndex]}</td>
                         {row.map((cell, cellIndex) => (
-                          <td key={cellIndex}>{typeof cell === 'string' ? cell : (cell !== undefined ? Number(cell).toFixed(5).replace(/\.?0+$/, '') : '0')}</td>
+                          <td key={cellIndex}>
+                            {typeof cell === 'string' 
+                              ? cell.replace(/(-?\d*\.?\d+(?:e[+-]?\d+)?)\*(\w+)/, (match, number, variable) => {
+                                  const roundedNumber = Number(number).toFixed(5).replace(/\.?0+$/, '');
+                                  return roundedNumber === '0' || roundedNumber === '-0'  ? '0' : `${roundedNumber}*${variable}`;
+                                }) 
+                              : (cell !== undefined ? Number(cell).toFixed(5).replace(/\.?0+$/, '') : '0')
+                            }
+                          </td>                
                         ))}
                       </tr>
                     ))}
