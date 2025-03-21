@@ -17,14 +17,14 @@ class LPSolver:
     
     def solver(self,data):
         if data["method"]=="Simplex":
-            input,maxmize,variables,columnVariables=self.simplexData(data)
-            return self.Simplex(input,maxmize,variables,columnVariables)
+            input,maxmize,variables,columnVariables,slackVariables=self.simplexData(data)
+            return self.Simplex(input,maxmize,variables,columnVariables,slackVariables)
         elif data["method"]=="Big-M":
-            input,maxmize,artificialVariables,variables,columnVariables=self.BigMData(data)
-            return self.BigM(input,maxmize,artificialVariables,variables,columnVariables)
+            input,maxmize,artificialVariables,variables,columnVariables,slackVariables=self.BigMData(data)
+            return self.BigM(input,maxmize,artificialVariables,variables,columnVariables,slackVariables)
         elif  data["method"]=="Two-Phase":
-            input,maxmize,artificialVariables,variables,columnVariables=self.twoPhaseData(data)
-            return self.twoPhase(input,maxmize,artificialVariables,data,variables,columnVariables)
+            input,maxmize,artificialVariables,variables,columnVariables,slackVariables=self.twoPhaseData(data)
+            return self.twoPhase(input,maxmize,artificialVariables,data,variables,columnVariables,slackVariables)
 
     def twoPhaseData(self,data):
         artificialVariables=[]
@@ -33,6 +33,7 @@ class LPSolver:
         columnVariables=[]
         columnVariables.append("z")
         numOfUnresricted=0
+        slackVariables=[]
         for i in range(data["variablesNumber"]):
             lostObjective.append(0)
             variables.append(f"x{i+1}")
@@ -46,8 +47,12 @@ class LPSolver:
             if data["inequalities"][i]=='≥':
                 lostObjective.append(0)
                 lostObjective.append(-1)
+                slackVariable=[]
                 variables.append(f"s{i+1}")
                 variables.append(f"a{i+1}")
+                slackVariable.append(f"-s{i+1}")
+                slackVariable.append(f"a{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"a{i+1}")
                 artificialVariables.append(i)
                 for j in range(data["constraintsNumber"]):
@@ -61,6 +66,8 @@ class LPSolver:
                 lostObjective.append(-1)
                 artificialVariables.append(i)
                 variables.append(f"a{i+1}")
+                slackVariable.append(f"a{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"a{i+1}")
                 for j in range(data["constraintsNumber"]):
                     if j==i:
@@ -70,6 +77,8 @@ class LPSolver:
             else:
                 lostObjective.append(0)
                 variables.append(f"s{i+1}")
+                slackVariable.append(f"s{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"s{i+1}")
                 for j in range(data["constraintsNumber"]):
                     if j==i:
@@ -92,13 +101,14 @@ class LPSolver:
         maxmize=False
         if data["functionType"]=="Max":
             maxmize=True
-        return input,maxmize,artificialVariables,variables,columnVariables
+        return input,maxmize,artificialVariables,variables,columnVariables,slackVariables
 
     def BigMData(self,data):
         artificialVariables=[]
         columnVariables=[]
         numOfUnresricted=0
         variables=[]
+        slackVariables=[]
         columnVariables.append("z")
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
@@ -111,9 +121,13 @@ class LPSolver:
                     data["constraints"][j].insert(i+1+numOfUnresricted,data["constraints"][j][i+numOfUnresricted] *(-1))
                 numOfUnresricted +=1
         for i in range(data["constraintsNumber"]):
+            slackVariable=[]
             if data["inequalities"][i]=='≥':
                 variables.append(f"s{i+1}")
                 variables.append(f"a{i+1}")
+                slackVariable.append(f"-s{i+1}")
+                slackVariable.append(f"a{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"a{i+1}")
                 data["objective"].append(0)
                 if data['functionType']== 'Max':
@@ -130,6 +144,8 @@ class LPSolver:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             elif data["inequalities"][i]=='=':
                 variables.append(f"a{i+1}")
+                slackVariable.append(f"a{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"a{i+1}")
                 if data['functionType']== 'Max':
                     data["objective"].append(self.M)
@@ -143,6 +159,8 @@ class LPSolver:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             else:
                 variables.append(f"s{i+1}")
+                slackVariable.append(f"s{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"s{i+1}")
                 data["objective"].append(0)
                 for j in range(data["constraintsNumber"]):
@@ -175,12 +193,13 @@ class LPSolver:
         for i, row in enumerate(input):
             for j, value in enumerate(row):
                 input_array[i][j] = value
-        return input_array,maxmize,artificialVariables,variables,columnVariables
+        return input_array,maxmize,artificialVariables,variables,columnVariables,slackVariables
 
 
     def simplexData(self,data):
         variables=[]
         columnVariables=[]
+        slackVariables=[]
         columnVariables.append("z")
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
@@ -188,7 +207,10 @@ class LPSolver:
         for i in range(data["constraintsNumber"]+1):
             data["objective"].append(0)
         for i in range(data["constraintsNumber"]):
+            slackVariable=[]
             variables.append(f"s{i+1}")
+            slackVariable.append(f"s{i+1}")
+            slackVariables.append(slackVariable)
             columnVariables.append(f"s{i+1}")
             for j in range(data["constraintsNumber"]):
                 if j==i:
@@ -204,7 +226,7 @@ class LPSolver:
             input.append(data["constraints"][i])
         input = [[float(value) for value in row] for row in input]
         input=np.array(input)
-        return input,maxmize,variables,columnVariables
+        return input,maxmize,variables,columnVariables,slackVariables
 
     def secondPhaseData(self,input,data,variables,columnVariables):
         print(input)
@@ -250,8 +272,8 @@ class LPSolver:
         print(input_array)
         return input_array,newVariables
 
-    def twoPhase(self,input,maxmize,artificialVariables,data,variables,columnVariables):
-        firstPhaseData=self.Simplex(input,False,variables,columnVariables)
+    def twoPhase(self,input,maxmize,artificialVariables,data,variables,columnVariables,slackVariables):
+        firstPhaseData=self.Simplex(input,False,variables,columnVariables,slackVariables)
         for string in firstPhaseData["outputBasicVariables"][len(firstPhaseData["outputBasicVariables"])-1]:
             if 'a' in string:
                 firstPhaseData["optimal"]=False
@@ -260,7 +282,7 @@ class LPSolver:
                 continue
         if firstPhaseData["optimal"]:
             secondPhaseInput,variables=self.secondPhaseData(firstPhaseData["output"][len(firstPhaseData["output"])-1],data,firstPhaseData["outputVariables"][len(firstPhaseData["outputVariables"])-1],firstPhaseData["outputBasicVariables"][len(firstPhaseData["outputBasicVariables"])-1])
-            secondPhaseData= self.Simplex(secondPhaseInput,maxmize,variables,firstPhaseData["outputBasicVariables"][len(firstPhaseData["outputBasicVariables"])-1])
+            secondPhaseData= self.Simplex(secondPhaseInput,maxmize,variables,firstPhaseData["outputBasicVariables"][len(firstPhaseData["outputBasicVariables"])-1],slackVariables)
             output=[]
             outputBasicVariables=[]
             outputVariables=[]
@@ -280,12 +302,13 @@ class LPSolver:
                 "output":output ,
                 "outputBasicVariables":outputBasicVariables ,
                 "outputVariables":outputVariables ,
+                "slackVariables":slackVariables
             }
         else :
             return firstPhaseData
 
-    def BigM(self,input,maxmize,artificialVariables,variables,columnVariables):
-        outputData=self.Simplex(input,maxmize,variables,columnVariables)
+    def BigM(self,input,maxmize,artificialVariables,variables,columnVariables,slackVariables):
+        outputData=self.Simplex(input,maxmize,variables,columnVariables,slackVariables)
         outputData["output"] = [
                 np.array([[f"{elem:.3f}" if isinstance(elem, sp.Float) else str(elem) for elem in row] for row in matrix]) 
                 for matrix in outputData["output"]
@@ -310,7 +333,7 @@ class LPSolver:
                 continue
         return outputData
 
-    def Simplex(self,input,maxmize,variables,columnVariables):
+    def Simplex(self,input,maxmize,variables,columnVariables,slackVariables):
         n=input.shape[0]
         m=input.shape[1]
         basicIndex=[]
@@ -381,6 +404,7 @@ class LPSolver:
                 "output":output ,
                 "outputBasicVariables":outputBasicVariables ,
                 "outputVariables":outputVariables ,
+                "slackVariables":slackVariables
                 }
 
     def getMaxMIN(self,input,m):
@@ -457,7 +481,7 @@ class GPSolver:
         pass
 
     def solve(self,data):
-        input,maxmize,variables,columnVariables=self.dataProcessing(data)
+        input,maxmize,variables,columnVariables,slackVariables=self.dataProcessing(data)
 
         numOfGoals=data["numberOfGoals"]
         satisfied=[]
@@ -536,7 +560,8 @@ class GPSolver:
             "x":x,
             "output":output,
             "outputBasicVariables":outputBasicVariables,
-            "outputVariables":outputVariables
+            "outputVariables":outputVariables,
+            "slackVariables":slackVariables
         }
         
     def getZeros(self,input,n):
@@ -546,10 +571,11 @@ class GPSolver:
         return output
 
     def dataProcessing(self,data):
-        symbols_array =  [sp.symbols(f'p{num}') for num in data["orderOfP"]]
+        symbols_array =  [sp.symbols(f'p{num}') for num in data[""]]
         G=[]
         variables=[]
         columnVariables=[]
+        slackVariables=[]
         numOfUnresricted=0
         for i in range(data["numberOfGoals"]):
             G.append([])
@@ -566,9 +592,13 @@ class GPSolver:
                 if data ["unrestrictedSignVariables"][i]==1:
                     G[j].append(0)
         for i in range(data["constraintsNumber"]):
+            slackVariable=[]
             if data["inequalities"][i]=='≥':
                 variables.append(f"s{i+1}")
                 variables.append(f"a{i+1}")
+                slackVariable.append(f"-s{i+1}")
+                slackVariable.append(f"a{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"a{i+1}")
                 for j in range(data["numberOfGoals"]):
                     G[j].append(0)
@@ -585,6 +615,8 @@ class GPSolver:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             elif data["inequalities"][i]=='=':
                 variables.append(f"a{i+1}")
+                slackVariable.append(f"a{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"a{i+1}")
                 for j in range(data["numberOfGoals"]):
                     G[j].append(0)
@@ -599,6 +631,8 @@ class GPSolver:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
             else:
                 variables.append(f"s{i+1}")
+                slackVariable.append(f"s{i+1}")
+                slackVariables.append(slackVariable)
                 columnVariables.append(f"s{i+1}")
                 for j in range(data["numberOfGoals"]):
                     G[j].append(0)
@@ -714,18 +748,18 @@ class GPSolver:
 #y=np.array([[-3,-5,0,0,0,0],[1,0,1,0,0,4],[0,2,0,1,0,12],[3,2,0,0,1,18]])
 #z,x1,a,b,c,d=x.Simplex(y,True)
 #print(b[1])
-data = {
-     "method": "gp",
-     "variablesNumber": 2,
-     "constraintsNumber": 4,
-     "functionType": "max",
-     "objective": [100, 60],
-     "constraints": [[7, 3, 40], [10, 5, 60], [5, 4, 35], [100, 60, 600]],
-     "inequalities": ['≥', '≥', '≥', '≤'],
-     "unrestrictedSignVariables": [0, 0],
-     "numberOfGoals": 3,
-     "orderGoals": [0, 1, 2],
-     "orderOfP":[1,2,2]
- }
-x=GPSolver()
-print(x.solve(data))
+# data = {
+#      "method": "gp",
+#      "variablesNumber": 2,
+#      "constraintsNumber": 4,
+#      "functionType": "max",
+#      "objective": [100, 60],
+#      "constraints": [[7, 3, 40], [10, 5, 60], [5, 4, 35], [100, 60, 600]],
+#      "inequalities": ['≥', '≥', '≥', '≤'],
+#      "unrestrictedSignVariables": [0, 0],
+#      "numberOfGoals": 3,
+#      "orderGoals": [0, 1, 2],
+#      "orderOfP":[1,2,2]
+#  }
+# x=GPSolver()
+# print(x.solve(data))
