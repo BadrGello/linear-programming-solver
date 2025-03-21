@@ -457,6 +457,7 @@ class GPSolver:
         pass
 
     def solve(self,data):
+        print(data)
         input,maxmize,variables,columnVariables=self.dataProcessing(data)
 
         numOfGoals=data["numberOfGoals"]
