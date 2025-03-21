@@ -124,6 +124,7 @@ function App() {
       unrestrictedSignVariables,
       numberOfGoals: priorityLevels.length - priorityLevels.filter(level => level === "Constraint").length,
       orderGoals: createOrderGoals(priorityLevels),
+      orderOfP: priorityLevels.filter(level => level.startsWith('P')).map(priority => parseInt(priority.slice(1)))
 
     }
 
@@ -134,6 +135,9 @@ function App() {
       const response = await axios.post('http://localhost:8000/solve', data);
       console.log('Response from server:', response.data);
       // Handle the response data as needed
+      if (method === "Goal Programming"){
+        response.data["x"].unshift(...response.data["z"]); //Insert z to start of x
+      }
       setOutput(response.data);
       setShowOutput(true);
 
@@ -310,7 +314,7 @@ function App() {
               {method != "Goal Programming" && <p><strong>Objective Function Value:</strong> Z = {output.z ? Number(output.z).toFixed(5).replace(/\.?0+$/, '') : 'N/A'}</p>}
 
               <p><strong>Decision Variables:</strong></p>
-              <ul>
+              {method != "Goal Programming" && <ul>
                 {output.outputBasicVariables && output.outputBasicVariables[output.outputBasicVariables.length - 1] && output.x ? 
                   output.outputBasicVariables[output.outputBasicVariables.length - 1].map((varName, idx) => (
                     varName !== 'z' && (
@@ -319,7 +323,25 @@ function App() {
                   )) : 
                   <li>No decision variables available</li>
                 }
-              </ul>
+              </ul>}
+
+              {method === "Goal Programming" && <ul>
+                {output.outputBasicVariables && output.outputBasicVariables[output.outputBasicVariables.length - 1] && output.x ? 
+                  output.outputBasicVariables[output.outputBasicVariables.length - 1].map((varName, idx) => (
+                    <li key={idx}>
+                      {varName} = {" "} 
+                      {typeof output.x[idx] === 'string' 
+                        ? output.x[idx].replace(/(-?\d*\.?\d+(?:e[+-]?\d+)?)\*(\w+)/, (match, number, variable) => {
+                            const roundedNumber = Number(number).toFixed(5).replace(/\.?0+$/, '');
+                            return roundedNumber === '0' || roundedNumber === '-0' ? '0' : `${roundedNumber}*${variable}`;
+                          }) 
+                        : (output.x[idx] !== undefined ? Number(output.x[idx]).toFixed(5).replace(/\.?0+$/, '') : '0')
+                      }
+                    </li>
+                  )) : 
+                  <li>No decision variables available</li>
+                }
+              </ul>}
 
               {method === "Goal Programming" && output.satisfied && (
                 <>
