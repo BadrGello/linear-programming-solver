@@ -311,6 +311,29 @@ function App() {
           {output && (
             <div>
               <p><strong>Problem Status:</strong> {output.optimal ? "Optimal Solution Found" : "No Optimal Solution"}</p>
+              <p>
+                <strong>Constraints{method === "Goal Programming" && " / Goals"}</strong>
+                {constraints.map((row, i) => (
+                  <div key={i} className="inputs">
+                    {row.slice(0, variablesNumber).map((cell, j) => (
+                      <label key={j}>
+                        {Number(cell) >= 0 ? '+' : ''}
+                        {Number(cell).toFixed(5).replace(/\.?0+$/, '')}
+                        x<sub>{j + 1}</sub>
+                        {j < variablesNumber - 1 && ' '}
+                      </label>
+                    ))}
+                    {output.slackVariables[i] && output.slackVariables[i].map((slackVar, k) => (
+                      <label key={`slack-${k}`}>
+                        {slackVar.startsWith('-') ? slackVar : '+' + slackVar}
+                      </label>
+                    ))}
+                    {' = '}
+                    {row[variablesNumber]}
+                  </div>
+                ))}
+              </p>
+                            
               {method != "Goal Programming" && <p><strong>Objective Function Value:</strong> Z = {output.z ? Number(output.z).toFixed(5).replace(/\.?0+$/, '') : 'N/A'}</p>}
 
               <p><strong>Decision Variables:</strong></p>
