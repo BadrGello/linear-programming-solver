@@ -106,7 +106,28 @@ function App() {
   
     // Map the sorted priorities to their indices in the original array
     return priorities.map(priority => priorityLevels.indexOf(priority));
-  };  
+  };
+  
+  const handleURSOutput = () => {
+    const lastIterationVariables = output.outputBasicVariables[output.outputBasicVariables.length - 1];
+  
+    // Update x values for variables ending with "-"
+    lastIterationVariables.forEach((varName, idx) => {
+      if (varName.endsWith('-')) {
+        if (typeof output.x[idx] === 'string') {
+          output.x[idx] = output.x[idx].replace(/(-?\d*\.?\d+(?:e[+-]?\d+)?)\*(\w+)/, (match, number, variable) => {
+            const roundedNumber = Number(number).toFixed(5).replace(/\.?0+$/, '');
+            return `${roundedNumber === '0' || roundedNumber === '-0' ? '0' : '-' + Math.abs(Number(roundedNumber)).toFixed(5).replace(/\.?0+$/, '')}*${variable}`;
+          });
+        } else {
+          output.x[idx] = '-' + Math.abs(Number(output.x[idx])).toFixed(5).replace(/\.?0+$/, '');
+        }
+      }
+    });
+  
+    // Remove "-" from variable names in outputBasicVariables
+    output.outputBasicVariables[output.outputBasicVariables.length - 1] = lastIterationVariables.map(varName => varName.endsWith('-') ? varName.slice(0, -1) : varName);
+  };
   
   const solve = async () => {
 
@@ -139,6 +160,8 @@ function App() {
         response.data["x"].unshift(...response.data["z"]); //Insert z to start of x
       }
       setOutput(response.data);
+      handleURSOutput();
+      console.log('Output:', output);
       setShowOutput(true);
 
       // "optimal": true or false
