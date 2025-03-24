@@ -37,11 +37,11 @@ function App() {
     }
   }, [method]);
 
-  useEffect(() => {
-    if (output) {
-      handleURSOutput();
-    }
-  }, [output]);
+  // useEffect(() => {
+  //   if (output) {
+  //     handleURSOutput();
+  //   }
+  // }, [output]);
 
   const handleObjectiveChange = (index, value) => {
     const newObjective = [...objective];
@@ -362,14 +362,33 @@ function App() {
                           {Number(cell) < 0 && ' '}
                           {Number(cell).toFixed(5).replace(/\.?0+$/, '')}
                           x<sub>{j + 1}</sub>
+                          {/* x{j + 1} */}
                         </label>
                       );
                     })}
-                    {output.slackVariables[i] && output.slackVariables[i].map((slackVar, k) => (
-                      <label key={`slack-${k}`}>
-                        {slackVar.startsWith('-') ? ' ' + slackVar : ' + ' + slackVar}
-                      </label>
-                    ))}
+                    {output.slackVariables[i] && output.slackVariables[i].map((slackVar, k) => {
+
+                      if (slackVar.startsWith('0')) return null;
+                      if (slackVar.startsWith('1')) {
+                        slackVar = slackVar.slice(1);
+                      }
+
+                      // Use a regular expression to split the string into symbol and number
+                      const match = slackVar.match(/^([+-]?)([a-zA-Z]+)(\d+)?(.*)$/);
+                      
+                      if (!match) return null;
+
+                      const [, sign, symbol, number, rest] = match;
+
+                      return (
+                          <label key={`slack-${k}`}>
+                              {sign === '-' ? '- ' : ' + '}
+                              {symbol}
+                              {number && <sub>{number}</sub>}
+                              {rest}
+                          </label> 
+                      )
+                    })}
                     {' = '}
                     {row[variablesNumber]}
                   </div>
@@ -381,34 +400,67 @@ function App() {
               {method != "Goal Programming" && <p><strong>Objective Function Value:</strong> Z = {output.z ? Number(output.z).toFixed(5).replace(/\.?0+$/, '') : 'N/A'}</p>}
 
               <p><strong>Decision Variables:</strong></p>
-              {method != "Goal Programming" && <ul>
-                {output.outputBasicVariables && output.outputBasicVariables[output.outputBasicVariables.length - 1] && output.x ? 
-                  output.outputBasicVariables[output.outputBasicVariables.length - 1].map((varName, idx) => (
-                    varName !== 'z' && (
-                      <li key={idx}>{varName} = {Number(output.x[idx-1]).toFixed(5).replace(/\.?0+$/, '')}</li>
-                    )
-                  )) : 
-                  <li>No decision variables available</li>
-                }
-              </ul>}
+                {method !== "Goal Programming" && (
+                  <ul>
+                    {output.outputBasicVariables &&
+                    output.outputBasicVariables[output.outputBasicVariables.length - 1] &&
+                    output.x ? (
+                      output.outputBasicVariables[output.outputBasicVariables.length - 1].map(
+                        (varName, idx) => {
+                          if (varName !== 'z') {
+                            let value = Number(output.x[idx - 1]).toFixed(5).replace(/\.?0+$/, '');
+                            if (varName.endsWith("(n)")) {
+                              varName = varName.slice(0, -3);
+                              value = `-${value}`;
+                            }
+                            return <li key={idx}>{varName} = {value}</li>;
+                          }
+                          return null;
+                        }
+                      )
+                    ) : (
+                      <li>No decision variables available</li>
+                    )}
+                  </ul>
+                )}
 
-              {method === "Goal Programming" && <ul>
-                {output.outputBasicVariables && output.outputBasicVariables[output.outputBasicVariables.length - 1] && output.x ? 
-                  output.outputBasicVariables[output.outputBasicVariables.length - 1].map((varName, idx) => (
-                    <li key={idx}>
-                      {varName} = {" "} 
-                      {typeof output.x[idx] === 'string' 
-                        ? output.x[idx].replace(/(-?\d*\.?\d+(?:e[+-]?\d+)?)\*(\w+)/, (match, number, variable) => {
-                            const roundedNumber = Number(number).toFixed(5).replace(/\.?0+$/, '');
-                            return roundedNumber === '0' || roundedNumber === '-0' ? '0' : `${roundedNumber}*${variable}`;
-                          }) 
-                        : (output.x[idx] !== undefined ? Number(output.x[idx]).toFixed(5).replace(/\.?0+$/, '') : '0')
-                      }
-                    </li>
-                  )) : 
-                  <li>No decision variables available</li>
-                }
-              </ul>}
+                {method === "Goal Programming" && (
+                  <ul>
+                    {output.outputBasicVariables &&
+                    output.outputBasicVariables[output.outputBasicVariables.length - 1] &&
+                    output.x ? (
+                      output.outputBasicVariables[output.outputBasicVariables.length - 1].map(
+                        (varName, idx) => {
+                          let value;
+                          if (typeof output.x[idx] === 'string') {
+                            value = output.x[idx].replace(
+                              /(-?\d*\.?\d+(?:e[+-]?\d+)?)\*(\w+)/,
+                              (match, number, variable) => {
+                                const roundedNumber = Number(number).toFixed(5).replace(/\.?0+$/, '');
+                                return roundedNumber === '0' || roundedNumber === '-0'
+                                  ? '0'
+                                  : `${roundedNumber}*${variable}`;
+                              }
+                            );
+                          } else {
+                            value = output.x[idx] !== undefined
+                              ? Number(output.x[idx]).toFixed(5).replace(/\.?0+$/, '')
+                              : '0';
+                          }
+
+                          if (varName.endsWith('-')) {
+                            varName = varName.slice(0, -1);
+                            value = `-${value}`;
+                          }
+
+                          return <li key={idx}>{varName} = {value}</li>;
+                        }
+                      )
+                    ) : (
+                      <li>No decision variables available</li>
+                    )}
+                  </ul>
+                )}
 
               {method === "Goal Programming" && output.satisfied && (
                 <>
