@@ -240,15 +240,16 @@ class LPSolver:
         return input,maxmize,variables,columnVariables,slackVariables
 
     def secondPhaseData(self,input,data,variables,columnVariables):
-        print(input)
+        print(data)
         newVariables=[]
         numOfUnresricted=0
         artificialVariables=[]
         for i in range(data["variablesNumber"]):
-            data["objective"][i] *=(-1)
+            data["objective"][i+numOfUnresricted] *=(-1)
             if data ["unrestrictedSignVariables"][i]==1:
                 data["objective"].insert(i+1+numOfUnresricted,data["objective"][i+numOfUnresricted] *(-1))
                 numOfUnresricted +=1
+            print(data["objective"])
         for i in range(data["constraintsNumber"]):
             if data["inequalities"][i]=='≥':
                 data["objective"].append(0)
