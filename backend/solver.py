@@ -513,7 +513,7 @@ class GPSolver:
         outputPivot.append([])
         for i in range(numOfGoals):
             while(True):
-                maxn,minn,imax,imin=self.getMaxMIN(input[i],m,self.getZeros(input,i))
+                maxn,minn,imax,imin=self.getMaxMIN(input[i],m,self.getZeros(input,i,data,satisfied))
                 pivot=maxn
                 ipivot=imax
                 if isinstance(pivot, sp.Basic):  
@@ -577,10 +577,10 @@ class GPSolver:
             "slackVariables":slackVariables
         }
         
-    def getZeros(self,input,n):
+    def getZeros(self,input,n,data,satisfied):
         output=[]
         for i in range(len(input[n-1])):
-            output.append(all(row[i] == 0 for row in input[:n]))
+            output.append(all( input[j][i] == 0 or ( data["orderOfP"][j]==data["orderOfP"][n] and not satisfied[j] ) for j in range(n)))
         return output
 
     def dataProcessing(self,data):
@@ -648,15 +648,35 @@ class GPSolver:
             else:
                 variables.append(f"s{i+1}")
                 slackVariable.append(f"s{i+1}")
+                
+                if i in data["orderGoals"]:
+                    variables.append(f"a{i+1}")
+                    slackVariable.append(f"-a{i+1}")
+                    columnVariables.append(f"a{i+1}")
+                else:
+                    columnVariables.append(f"s{i+1}")
                 slackVariables.append(slackVariable)
-                columnVariables.append(f"s{i+1}")
                 for j in range(data["numberOfGoals"]):
                     G[j].append(0)
-                for j in range(data["constraintsNumber"]):
-                    if j==i:
-                        data["constraints"][j].insert(len(data["constraints"][j])-1,1)
-                    else:
-                        data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+                    if i in data["orderGoals"]:
+                        if i==data["orderGoals"][j]:
+                            G[j].append(-symbols_array[j])
+                        else:
+                            G[j].append(0)
+                if i in data["orderGoals"]:
+                    for j in range(data["constraintsNumber"]):
+                        if j==i:
+                            data["constraints"][j].insert(len(data["constraints"][j])-1,1)
+                            data["constraints"][j].insert(len(data["constraints"][j])-1,-1)
+                        else:
+                            data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+                            data["constraints"][j].insert(len(data["constraints"][j])-1,0)
+                else:
+                    for j in range(data["constraintsNumber"]):
+                        if j==i:
+                            data["constraints"][j].insert(len(data["constraints"][j])-1,1)
+                        else:
+                            data["constraints"][j].insert(len(data["constraints"][j])-1,0)
         for j in range(data["numberOfGoals"]):
                 G[j].append(0)
         for i in range(data["numberOfGoals"]):
