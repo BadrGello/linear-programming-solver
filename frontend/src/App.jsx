@@ -382,7 +382,7 @@ function App() {
 
                       return (
                           <label key={`slack-${k}`}>
-                              {sign === '-' ? ' ' : ' + '}
+                              {sign === '-' ? '- ' : ' + '}
                               {symbol}
                               {number && <sub>{number}</sub>}
                               {rest}
