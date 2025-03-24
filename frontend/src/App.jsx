@@ -37,6 +37,12 @@ function App() {
     }
   }, [method]);
 
+  useEffect(() => {
+    if (output) {
+      handleURSOutput();
+    }
+  }, [output]);
+
   const handleObjectiveChange = (index, value) => {
     const newObjective = [...objective];
     newObjective[index] = value;
@@ -160,7 +166,11 @@ function App() {
         response.data["x"].unshift(...response.data["z"]); //Insert z to start of x
       }
       setOutput(response.data);
-      handleURSOutput();
+      // useEffect(() => {
+      //   if (output) {
+      //     handleURSOutput();
+      //   }
+      // }, [output]);
       console.log('Output:', output);
       setShowOutput(true);
 
@@ -203,7 +213,7 @@ function App() {
 
         <label className="constraintsNumber">The number of constraints:</label>
         <select value={constraintsNumber} onChange={handleRowChange} name="constraintsNumber" id="constraintsNumber">
-          {[2, 3, 4, 5, 6, 7, 8].map((num) => (
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
             <option value={num}>{num}</option>
           ))}
         </select>
@@ -334,28 +344,39 @@ function App() {
           {output && (
             <div>
               <p><strong>Problem Status:</strong> {output.optimal ? "Optimal Solution Found" : "No Optimal Solution"}</p>
-              <p>
-                <strong>Constraints{method === "Goal Programming" && " / Goals"}</strong>
+              
+              <strong>Constraints{method === "Goal Programming" && " / Goals"}</strong>
                 {constraints.map((row, i) => (
                   <div key={i} className="inputs">
-                    {row.slice(0, variablesNumber).map((cell, j) => (
-                      <label key={j}>
-                        {Number(cell) >= 0 ? '+' : ''}
-                        {Number(cell).toFixed(5).replace(/\.?0+$/, '')}
-                        x<sub>{j + 1}</sub>
-                        {j < variablesNumber - 1 && ' '}
-                      </label>
-                    ))}
+                    {row.slice(0, variablesNumber).map((cell, j) => {
+                      // Skip if the coefficient is 0
+                      if (Number(cell) === 0) return null;
+
+                      // Check if it's the first displayed variable
+                      const isFirst = row.slice(0, j).every(v => Number(v) === 0);
+
+                      return (
+                        <label key={j}>
+                          {/* No '+' for the first displayed variable */}
+                          {!isFirst && Number(cell) > 0 && ' + '}
+                          {Number(cell) < 0 && ' '}
+                          {Number(cell).toFixed(5).replace(/\.?0+$/, '')}
+                          x<sub>{j + 1}</sub>
+                        </label>
+                      );
+                    })}
                     {output.slackVariables[i] && output.slackVariables[i].map((slackVar, k) => (
                       <label key={`slack-${k}`}>
-                        {slackVar.startsWith('-') ? slackVar : '+' + slackVar}
+                        {slackVar.startsWith('-') ? ' ' + slackVar : ' + ' + slackVar}
                       </label>
                     ))}
                     {' = '}
                     {row[variablesNumber]}
                   </div>
                 ))}
-              </p>
+
+
+              
                             
               {method != "Goal Programming" && <p><strong>Objective Function Value:</strong> Z = {output.z ? Number(output.z).toFixed(5).replace(/\.?0+$/, '') : 'N/A'}</p>}
 
