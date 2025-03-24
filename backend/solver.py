@@ -508,7 +508,7 @@ class GPSolver:
         outputPivot=[]
         outputVariables=[]
         outputBasicVariables=[]
-        optimal=False
+        optimal=True
         output.append(input.copy())
         outputBasicIndex.append([])
         outputPivot.append([])
@@ -572,6 +572,7 @@ class GPSolver:
             "z":z,
             "satisfied":satisfied,
             "x":x,
+            "optimal":optimal,
             "output":output,
             "outputBasicVariables":outputBasicVariables,
             "outputVariables":outputVariables,
