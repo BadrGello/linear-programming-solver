@@ -45,6 +45,9 @@ class LPSolver:
                 numOfUnresricted +=1
         for i in range(data["constraintsNumber"]):
             slackVariable=[]
+            for j in range(data["variablesNumber"]):
+                if data ["unrestrictedSignVariables"][j]==1:
+                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}-")    
             if data["inequalities"][i]=='≥':
                 lostObjective.append(0)
                 lostObjective.append(-1)
@@ -104,12 +107,14 @@ class LPSolver:
         return input,maxmize,artificialVariables,variables,columnVariables,slackVariables
 
     def BigMData(self,data):
+        print(data)
         artificialVariables=[]
         columnVariables=[]
         numOfUnresricted=0
         variables=[]
         slackVariables=[]
         columnVariables.append("z")
+
         for i in range(data["variablesNumber"]):
             data["objective"][i] *=(-1)
             variables.append(f"x{i+1}")
@@ -122,6 +127,9 @@ class LPSolver:
                 numOfUnresricted +=1
         for i in range(data["constraintsNumber"]):
             slackVariable=[]
+            for j in range(data["variablesNumber"]):
+                if data ["unrestrictedSignVariables"][j]==1:
+                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}-")    
             if data["inequalities"][i]=='≥':
                 variables.append(f"s{i+1}")
                 variables.append(f"a{i+1}")
@@ -169,6 +177,9 @@ class LPSolver:
                     else:
                         data["constraints"][j].insert(len(data["constraints"][j])-1,0)
         data["objective"].append(0)
+        print("this is ")
+        print(data["objective"])
+        print(artificialVariables)
         for i in artificialVariables:
             for j in range(len(data["constraints"][i])):
                 if data['functionType']== 'Max':
@@ -595,6 +606,9 @@ class GPSolver:
                     G[j].append(0)
         for i in range(data["constraintsNumber"]):
             slackVariable=[]
+            for j in range(data["variablesNumber"]):
+                if data ["unrestrictedSignVariables"][j]==1:
+                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}-")    
             if data["inequalities"][i]=='≥':
                 variables.append(f"s{i+1}")
                 variables.append(f"a{i+1}")
