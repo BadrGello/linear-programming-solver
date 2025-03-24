@@ -719,7 +719,7 @@ class GPSolver:
         minRatio=-1
         iMinRatio=-1
         for i in range(numberOfGoals,n):
-            if  input[i][ipivot]==0:
+            if  input[i][ipivot]<1e-10:
                 continue
             ratio = input[i][m-1]/input[i][ipivot]
             current_value=ratio
