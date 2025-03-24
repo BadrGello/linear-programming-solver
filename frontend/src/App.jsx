@@ -146,7 +146,7 @@ function App() {
       constraintsNumber,
       functionType,
       objective: objective.map(val => val === '' ? 0 : parseInt(val)),
-      constraints: constraints.map(row => row.map(val => val === '' ? 0 : parseInt(val))),
+      constraints: constraints.map(row => row.map(val => val === '' ? 0 : parseFloat(val))),
       inequalities,
       unrestrictedSignVariables,
       numberOfGoals: priorityLevels.length - priorityLevels.filter(level => level === "Constraint").length,
