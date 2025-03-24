@@ -39,7 +39,7 @@ class LPSolver:
             variables.append(f"x{i+1}")
             if data ["unrestrictedSignVariables"][i]==1:
                 lostObjective.append(0)
-                variables.append(f"x{i+1}-")
+                variables.append(f"x{i+1}(n)")
                 for j in range(data["constraintsNumber"]):
                     data["constraints"][j].insert(i+1+numOfUnresricted,data["constraints"][j][i+numOfUnresricted] *(-1))
                 numOfUnresricted +=1
@@ -47,7 +47,7 @@ class LPSolver:
             slackVariable=[]
             for j in range(data["variablesNumber"]):
                 if data ["unrestrictedSignVariables"][j]==1:
-                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}-")    
+                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}(n)")    
             if data["inequalities"][i]=='≥':
                 lostObjective.append(0)
                 lostObjective.append(-1)
@@ -121,7 +121,7 @@ class LPSolver:
         for i in range(data["variablesNumber"]):
             if data ["unrestrictedSignVariables"][i]==1:
                 data["objective"].insert(i+1+numOfUnresricted,data["objective"][i+numOfUnresricted] *(-1))
-                variables.insert(i+1+numOfUnresricted,f"x{i+1}-")
+                variables.insert(i+1+numOfUnresricted,f"x{i+1}(n)")
                 for j in range(data["constraintsNumber"]):
                     data["constraints"][j].insert(i+1+numOfUnresricted,data["constraints"][j][i+numOfUnresricted] *(-1))
                 numOfUnresricted +=1
@@ -129,7 +129,7 @@ class LPSolver:
             slackVariable=[]
             for j in range(data["variablesNumber"]):
                 if data ["unrestrictedSignVariables"][j]==1:
-                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}-")    
+                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}(n)")    
             if data["inequalities"][i]=='≥':
                 variables.append(f"s{i+1}")
                 variables.append(f"a{i+1}")
@@ -596,7 +596,7 @@ class GPSolver:
         for i in range(data["variablesNumber"]):
             variables.append(f"x{i+1}")
             if data ["unrestrictedSignVariables"][i]==1:
-                variables.append(f"x{i+1}-")
+                variables.append(f"x{i+1}(n)")
                 for j in range(data["constraintsNumber"]):
                     data["constraints"][j].insert(i+1+numOfUnresricted,data["constraints"][j][i+numOfUnresricted] *(-1))
                     numOfUnresricted +=1
@@ -608,7 +608,7 @@ class GPSolver:
             slackVariable=[]
             for j in range(data["variablesNumber"]):
                 if data ["unrestrictedSignVariables"][j]==1:
-                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}-")    
+                    slackVariable.append(f"{-data["constraints"][i][j]}x{j+1}(n)")    
             if data["inequalities"][i]=='≥':
                 variables.append(f"s{i+1}")
                 variables.append(f"a{i+1}")
