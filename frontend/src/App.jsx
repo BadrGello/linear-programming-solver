@@ -114,27 +114,6 @@ function App() {
     return priorities.map(priority => priorityLevels.indexOf(priority));
   };
   
-  const handleURSOutput = () => {
-    const lastIterationVariables = output.outputBasicVariables[output.outputBasicVariables.length - 1];
-  
-    // Update x values for variables ending with "-"
-    lastIterationVariables.forEach((varName, idx) => {
-      if (varName.endsWith('-')) {
-        if (typeof output.x[idx] === 'string') {
-          output.x[idx] = output.x[idx].replace(/(-?\d*\.?\d+(?:e[+-]?\d+)?)\*(\w+)/, (match, number, variable) => {
-            const roundedNumber = Number(number).toFixed(5).replace(/\.?0+$/, '');
-            return `${roundedNumber === '0' || roundedNumber === '-0' ? '0' : '-' + Math.abs(Number(roundedNumber)).toFixed(5).replace(/\.?0+$/, '')}*${variable}`;
-          });
-        } else {
-          output.x[idx] = '-' + Math.abs(Number(output.x[idx])).toFixed(5).replace(/\.?0+$/, '');
-        }
-      }
-    });
-  
-    // Remove "-" from variable names in outputBasicVariables
-    output.outputBasicVariables[output.outputBasicVariables.length - 1] = lastIterationVariables.map(varName => varName.endsWith('-') ? varName.slice(0, -1) : varName);
-  };
-  
   const solve = async () => {
 
     // priorityLevels = ["Constraint", "P2", "P1", "P3", "Constraint"]
@@ -343,8 +322,15 @@ function App() {
           <h2>Optimal Solution</h2>
           {output && (
             <div>
-              <p><strong>Problem Status:</strong> {output.optimal ? "Optimal Solution Found" : "No Optimal Solution"}</p>
-              
+              {method != "Goal Programming" && 
+                <p><strong>Problem Status:</strong> {output.optimal ? "Optimal Solution Found" : "No Optimal Solution"}</p>
+              }
+
+
+              {method === "Goal Programming" && 
+                <p><strong>Problem Status:</strong> {output.optimal ? "A Solution is Found" : "No Solution is Found"}</p>
+              }
+
               <strong>Constraints{method === "Goal Programming" && " / Goals"}</strong>
                 {constraints.map((row, i) => (
                   <div key={i} className="inputs">
@@ -366,7 +352,7 @@ function App() {
                         </label>
                       );
                     })}
-                    {output.slackVariables[i] && output.slackVariables[i].map((slackVar, k) => {
+                    {/* {output.slackVariables[i] && output.slackVariables[i].map((slackVar, k) => {
 
                       if (slackVar.startsWith('0')) return null;
                       if (slackVar.startsWith('1')) {
@@ -388,6 +374,15 @@ function App() {
                               {rest}
                           </label> 
                       )
+                    })} */}
+
+
+                    {output.slackVariables[i] && output.slackVariables[i].map((slackVar, k) => {
+                      if (slackVar.startsWith('0')) return null;
+                      return (
+                      <label key={`slack-${k}`}>
+                        {slackVar.startsWith('-') ? ' ' + slackVar : ' + ' + slackVar}
+                      </label> )
                     })}
                     {' = '}
                     {row[variablesNumber]}
