@@ -75,14 +75,14 @@ function App() {
   };
 
   const handleRowChange = (e) => {
-    const newRows = parseInt(e.target.value);
+    const newRows = parseFloat(e.target.value);
     setConstraintsNumber(newRows);
     setConstraints(Array(newRows).fill().map(() => Array(variablesNumber + 1).fill('')));
     setInequalities(Array(newRows).fill('≤'));
   };
 
   const handleColChange = (e) => {
-    const newCols = parseInt(e.target.value);
+    const newCols = parseFloat(e.target.value);
     setVariablesNumber(newCols);
     setConstraints(Array(constraintsNumber).fill().map(() => Array(newCols + 1).fill('')));
     setObjective(Array(newCols).fill(''));
@@ -105,8 +105,8 @@ function App() {
   const createOrderGoals = (priorityLevels) => {
     // Filter out the priorities and sort them in ascending order
     const priorities = priorityLevels.filter(level => level.startsWith('P')).sort((a, b) => {
-      const numA = parseInt(a.slice(1));
-      const numB = parseInt(b.slice(1));
+      const numA = parseFloat(a.slice(1));
+      const numB = parseFloat(b.slice(1));
       return numA - numB; // Sort in ascending order
     });
   
@@ -145,13 +145,13 @@ function App() {
       variablesNumber,
       constraintsNumber,
       functionType,
-      objective: objective.map(val => val === '' ? 0 : parseInt(val)),
+      objective: objective.map(val => val === '' ? 0 : parseFloat(val)),
       constraints: constraints.map(row => row.map(val => val === '' ? 0 : parseFloat(val))),
       inequalities,
       unrestrictedSignVariables,
       numberOfGoals: priorityLevels.length - priorityLevels.filter(level => level === "Constraint").length,
       orderGoals: createOrderGoals(priorityLevels),
-      orderOfP: priorityLevels.filter(level => level.startsWith('P')).map(priority => parseInt(priority.slice(1)))
+      orderOfP: priorityLevels.filter(level => level.startsWith('P')).map(priority => parseFloat(priority.slice(1)))
 
     }
 
