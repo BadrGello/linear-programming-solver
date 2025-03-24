@@ -44,10 +44,10 @@ class LPSolver:
                     data["constraints"][j].insert(i+1+numOfUnresricted,data["constraints"][j][i+numOfUnresricted] *(-1))
                 numOfUnresricted +=1
         for i in range(data["constraintsNumber"]):
+            slackVariable=[]
             if data["inequalities"][i]=='≥':
                 lostObjective.append(0)
                 lostObjective.append(-1)
-                slackVariable=[]
                 variables.append(f"s{i+1}")
                 variables.append(f"a{i+1}")
                 slackVariable.append(f"-s{i+1}")
@@ -456,7 +456,7 @@ class LPSolver:
         minRatio=-1
         iMinRatio=-1
         for i in range(1,n):
-            if input[i][ipivot]==0:
+            if input[i][ipivot]<=1e-10:
                 continue
             ratio = input[i][m-1]/input[i][ipivot]
             if isinstance(ratio, sp.Basic):  # Check if input[i] is a SymPy expression
