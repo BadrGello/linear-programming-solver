@@ -473,17 +473,23 @@ class LPSolver:
         return iMinRatio,input
     
     def getMinRatio(self,input,n,m,ipivot,basicIndex):
+        print(basicIndex)
         z=1
         minRatio=-1
         iMinRatio=-1
         for i in range(1,n):
-            if input[i][ipivot]<=1e-10:
+            if abs(input[i][ipivot])<=1e-10:
                 continue
+            
             ratio = input[i][m-1]/input[i][ipivot]
+
             if isinstance(ratio, sp.Basic):  # Check if input[i] is a SymPy expression
                 current_value = ratio.subs(self.M, float('inf')) if ratio.has(self.M) else ratio
             else:
                 current_value = ratio
+            
+            if current_value==0 and input[i][ipivot]<0:
+                continue
             
             current_min=ratio-minRatio
             if isinstance(current_min, sp.Basic):  # Check if input[i] is a SymPy expression
@@ -756,7 +762,7 @@ class GPSolver:
         minRatio=-1
         iMinRatio=-1
         for i in range(numberOfGoals,n):
-            if  input[i][ipivot]<1e-10:
+            if  abs(input[i][ipivot])<1e-10:
                 continue
             ratio = input[i][m-1]/input[i][ipivot]
             current_value=ratio
@@ -768,6 +774,9 @@ class GPSolver:
                 # If not a SymPy expression, retain its value
                 current_value = ratio
             
+            if current_value==0 and input[i][ipivot]<0:
+                continue
+
             current_min=ratio-minRatio
             if isinstance(current_min, sp.Basic):  
                 # Replace any symbolic variable with infinity
