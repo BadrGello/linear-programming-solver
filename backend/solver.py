@@ -330,7 +330,7 @@ class LPSolver:
             outputData["z"]=float(outputData["z"])
         else :
             coeff = outputData["z"].coeff(self.M)
-            if coeff>1e-10:
+            if abs(coeff)>1e-10:
                 print(f"here{coeff}")
                 print(outputData["z"])
                 outputData["z"]=str(outputData["z"])
@@ -447,7 +447,16 @@ class LPSolver:
                 imin=i
             if current_max<0:
                 maxn=input[i]
-                imax=i 
+                imax=i
+        if isinstance(maxn, sp.Basic):
+            coeff = maxn.coeff(self.M)
+            if abs(coeff)<1e-10:
+                maxn=maxn-coeff*self.M
+        if isinstance(minn, sp.Basic):
+            coeff = minn.coeff(self.M)
+            if abs(coeff)<1e-10:
+                minn=minn-coeff*self.M
+        print(f"this is max{maxn}") 
         return maxn,minn,imax,imin
     
      
@@ -734,6 +743,12 @@ class GPSolver:
             if current_max<0:
                 maxn=input[i]
                 imax=i 
+        for expr in [maxn, minn]:
+            if isinstance(expr, sp.Basic):
+                for sym in expr.atoms(sp.Symbol): 
+                    coeff = expr.coeff(sym)  
+                    if abs(coeff) < 1e-10:  
+                        expr -= coeff * sym
         return maxn,minn,imax,imin
     
     def getMinRatio(self,input,n,m,ipivot,basicIndex,numberOfGoals):
