@@ -545,6 +545,7 @@ class GPSolver:
                 basicVariable,input=self.swapPivot(input,n,m,ipivot,basicIndex,numOfGoals)
                 if basicVariable==-1:
                     break
+                input=self.removeRoundingErrors(input)
                 basicIndex.append(basicVariable)
                 pivotsIndex.append(ipivot)
                 output.append(input.copy())
@@ -594,6 +595,14 @@ class GPSolver:
             "slackVariables":slackVariables
         }
         
+    # Turns leftovers like 1e-16 or 1e-16*p2 into 0, so they don't count as an unmet goal
+    def removeRoundingErrors(self,input):
+        def clean(value):
+            if isinstance(value, sp.Basic):
+                return sp.Add(*[term for term in sp.Add.make_args(sp.expand(value)) if abs(term.as_coeff_Mul()[0])>1e-9])
+            return 0 if abs(value)<1e-9 else value
+        return np.array([[clean(value) for value in row] for row in input], dtype=object)
+
     def getZeros(self,input,n,data,satisfied):
         output=[]
         for i in range(len(input[n-1])):
